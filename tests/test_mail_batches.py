@@ -238,7 +238,9 @@ raise SystemExit(server.main([]))
             p = await call("plan",**args,ids=["1000"])
             assert p["ok"] and p["count"]==1
             pid=p["plan_id"]
-            assert (await call("apply",plan_id=pid))["verified"]==1
+            result = await call("apply", plan_id=pid)
+            assert result["verified"] == 1
+            assert "attachment_pending" not in result["messages"][0]
             assert (await call("status",plan_id=pid))["pending"]==0
             assert (await call("restore",plan_id=pid))["destination"]=="Inbox"
     asyncio.run(asyncio.wait_for(exercise(), WIRE_TIMEOUT))
@@ -293,3 +295,145 @@ def test_flagged_color_preserved_and_silent_drift_rejected(store, moves):
     assert batch.status(source, pid)["status"] == "drift"
     with pytest.raises(triage.TriageError):
         batch.restore(source, pid)
+
+
+@pytest.mark.parametrize("before,after", [("ops-bot@cern.ch", ""), ("", "ops-bot@cern.ch")])
+def test_ews_redundant_sender_after_move_and_restore(store, moves, before, after):
+    source, db = store
+    with db:
+        db.execute("UPDATE addresses SET comment=? WHERE ROWID=3", (before,))
+    pid = plan(source, ids=["1000"])["plan_id"]
+    assert batch.apply(source, pid)["verified"] == 1
+    with db:
+        db.execute("UPDATE addresses SET comment=? WHERE ROWID=3", (after,))
+    assert batch.status(source, pid)["verified"] == 1
+    assert batch.restore(source, pid)["remaining"] == 1
+    assert moves == [[1000]]
+
+
+@pytest.mark.parametrize("address,comment", [
+    ("other@cern.ch", "ops-bot@cern.ch"), ("ops-bot@cern.ch", "Another Name"),
+    ("", "ops-bot@cern.ch"), ("ops-bot@cern.ch", "other@cern.ch"),
+])
+def test_sender_drift_still_blocks_restore(store, moves, address, comment):
+    source, db = store
+    with db:
+        db.execute("UPDATE addresses SET comment=address WHERE ROWID=3")
+    pid = plan(source, ids=["1000"])["plan_id"]
+    batch.apply(source, pid)
+    with db:
+        db.execute("UPDATE addresses SET address=?,comment=? WHERE ROWID=3", (address, comment))
+    assert batch.status(source, pid)["status"] == "drift"
+    with pytest.raises(triage.TriageError):
+        batch.restore(source, pid)
+
+
+def test_sender_still_strict_before_move(store, moves):
+    source, db = store
+    with db:
+        db.execute("UPDATE addresses SET comment=address WHERE ROWID=3")
+    pid = plan(source, ids=["1000"])["plan_id"]
+    with db:
+        db.execute("UPDATE addresses SET comment='' WHERE ROWID=3")
+    with pytest.raises(triage.TriageError):
+        batch.apply(source, pid)
+    assert moves == []
+
+
+@pytest.fixture
+def attachment_clock(store, monkeypatch):
+    source, db = store
+    with db:
+        db.execute("INSERT INTO attachments(message,name) VALUES(1000,'report.pdf')")
+    clock = [0.0]
+    monkeypatch.setattr(batch, "monotonic", lambda: clock[0])
+    monkeypatch.setenv("EMAIL_MCP_TRIAGE_VERIFY_INTERVAL", "2")
+    monkeypatch.setattr(batch, "sleep", lambda seconds: clock.__setitem__(0, clock[0]+seconds))
+    return clock
+
+
+@pytest.mark.parametrize("late", [False, True])
+def test_ews_attachment_index_can_lag_or_disappear_after_chunk(
+        store, moves, attachment_clock, monkeypatch, late):
+    source, db = store
+    pid = plan(source, ids=["1000"])["plan_id"]
+    original = source.move_locations
+    probes = []
+
+    def observe(*args):
+        rows = original(*args)
+        if rows[0]["mailbox_rowid"] == 3:
+            now = attachment_clock[0]
+            probes.append(now)
+            # A brief positive observation during reindexing is insufficient.
+            rows[0]["has_attachment"] = int((late and now == 0) or 6 <= now < 8 or now >= 12)
+        return rows
+
+    monkeypatch.setattr(source, "move_locations", observe)
+    result = batch.apply(source, pid)
+    assert result["verified"] == 1 and result["status"] == "applied"
+    assert len([t for t in probes if t >= 12]) >= 3
+    assert moves == [[1000]]
+
+
+def test_ews_missing_attachment_stays_pending_and_is_never_replayed(
+        store, moves, attachment_clock):
+    source, db = store
+    pid = plan(source, ids=["1000"])["plan_id"]
+    result = batch.apply(source, pid)
+    assert result["pending"] == 1 and result["messages"][0]["attachment_pending"]
+    assert result["verified"] == 0 and 4 < attachment_clock[0] <= 55
+    assert batch.apply(source, pid, resume=True)["pending"] == 1
+    with pytest.raises(triage.TriageError):
+        batch.restore(source, pid)
+    with db:
+        db.execute("UPDATE attachments SET message=6000 WHERE message=1000")
+    assert "attachment_pending" not in batch.status(source, pid)["messages"][0]
+    assert batch.apply(source, pid, resume=True)["status"] == "applied"
+    assert moves == [[1000]]
+
+
+def test_ews_sender_display_and_address_case_can_change_together(store, moves):
+    source, db = store
+    with db:
+        db.execute("UPDATE addresses SET comment=address,address='OPS-BOT@cern.ch' WHERE ROWID=3")
+    pid = plan(source, ids=["1000"])["plan_id"]
+    batch.apply(source, pid)
+    with db:
+        db.execute("UPDATE addresses SET comment='',address='ops-bot@cern.ch' WHERE ROWID=3")
+    assert batch.status(source, pid)["verified"] == 1
+    assert batch.restore(source, pid)["remaining"] == 1
+
+
+def test_attachment_not_accepted_on_a_single_last_sample(store, moves, attachment_clock, monkeypatch):
+    source, db = store
+    pid = plan(source, ids=["1000"])["plan_id"]
+    original = source.move_locations
+
+    def observe(*args):
+        rows = original(*args)
+        if rows[0]["mailbox_rowid"] == 3:
+            rows[0]["has_attachment"] = int(attachment_clock[0] >= 45)
+        return rows
+
+    monkeypatch.setattr(source, "move_locations", observe)
+    result = batch.apply(source, pid)
+    assert result["verified"] == 0 and result["messages"][0]["attachment_pending"]
+    assert moves == [[1000]]
+
+
+def test_attachment_wait_requires_other_guards(store, moves, attachment_clock, monkeypatch):
+    source, db = store
+    pid = plan(source, ids=["1000"])["plan_id"]
+    original = source.move_locations
+
+    def observe(*args):
+        rows = original(*args)
+        if rows[0]["mailbox_rowid"] == 3:
+            rows[0]["read"] = 0
+        return rows
+
+    monkeypatch.setattr(source, "move_locations", observe)
+    result = batch.apply(source, pid)
+    assert result["pending"] == 1 and "attachment_pending" not in result["messages"][0]
+    assert attachment_clock[0] <= 4 and moves == [[1000]]

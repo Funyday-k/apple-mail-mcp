@@ -1,6 +1,7 @@
 """Reviewable, restartable same-account moves over the read-only Mail index."""
 from __future__ import annotations
 
+import re
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from math import ceil
@@ -151,7 +152,7 @@ def create(source, account, mailbox, action="archive", destination=None, *,
         for message in messages:
             old = previous.get(message.global_message_id)
             require(old and old.message_id_header == message.message_id_header
-                    and old.subject == message.subject and old.from_addr == message.from_addr
+                    and old.subject == message.subject and _same_sender(old, message.from_addr)
                     and old.date == message.date and _same_flags(old, message.pre),
                     "Message changed during restore planning.", "selection_changed")
     now = plans.utcnow()
@@ -174,10 +175,26 @@ def create(source, account, mailbox, action="archive", destination=None, *,
     return _report(plan, observations, 0, 20)
 
 
-def _same_flags(message, row):
+def _same_sender(message, current):
+    """EWS may drop or repeat the literal address as its own display name."""
+    original = message.from_addr
+    if original == current:
+        return True
+    if not original or not current or message.scheme != "ews":
+        return False
+    # Only accept the two renderings produced by domain.mail.mailbox.
+    # EWS also changes ASCII case. No Unicode folding or arbitrary display names.
+    bare, rendered = sorted((original, current), key=len)
+    return bool(bare.isascii() and rendered.isascii() and bare.isprintable()
+                and re.fullmatch(r'[^@<>"\\,;\s]+@[^@<>"\\,;\s]+', bare)
+                and rendered.lower() == f'"{bare}" <{bare}>'.lower())
+
+
+def _same_flags(message, row, *, skip_attachment=False):
     # Mail may reset the dormant color on an unflagged message.
     return all(row[key] == value for key, value in message.pre.items()
-               if key != "flag_color" or message.pre["flagged"])
+               if (key != "flag_color" or message.pre["flagged"])
+               and (key != "has_attachment" or not skip_attachment))
 
 
 def _observe(source, plan, subset=None):
@@ -199,12 +216,17 @@ def _observe(source, plan, subset=None):
         current_id = None
         if len(rows) == 1:
             row = rows[0]
+            at_target = row["mailbox_rowid"] == target["mailbox_rowid"]
+            same_sender = (m.from_addr == row["from_addr"] or
+                           (at_target and _same_sender(m, row["from_addr"])))
+            lag = (at_target and m.scheme == "ews" and m.pre["has_attachment"]
+                   and row["has_attachment"] == 0)
             if (m.message_id_header == row["mid_header"] and m.subject == row["subject"]
-                    and m.from_addr == row["from_addr"] and m.date == row["date"]
-                    and _same_flags(m, row)):
+                    and same_sender and m.date == row["date"]
+                    and _same_flags(m, row, skip_attachment=lag)):
                 current_id = row["rowid"]
-                if row["mailbox_rowid"] == target["mailbox_rowid"]:
-                    state = "moved"
+                if at_target:
+                    state = "attachment_pending" if lag else "moved"
                 elif current_id == m.rowid:
                     state = "ready"
         observed[m.rowid] = state, current_id
@@ -238,6 +260,14 @@ def _report(plan, observations, offset, limit):
     counts = Counter(states.values())
     count = len(plan.messages)
     page = plan.messages[offset:offset+limit]
+    messages = []
+    for m in page:
+        item = dict(id=str(m.rowid), subject=m.subject[:200], sender=m.from_addr[:200],
+                    date=m.date, unread=m.unread, flagged=bool(m.pre["flagged"]),
+                    state=states[m.rowid])
+        if states[m.rowid] == "pending" and observations[m.rowid][0] == "attachment_pending":
+            item["attachment_pending"] = True
+        messages.append(item)
     status = plan.status
     if status == "applied" and counts["verified"] != count:
         status = "drift"
@@ -252,9 +282,7 @@ def _report(plan, observations, offset, limit):
                 last_error="duplicate_identity" if counts["duplicate"] else result.get("last_error"),
                 osascript_ms=result.get("osascript_ms", 0), duration_ms=result.get("duration_ms", 0),
                 scripts=result.get("scripts", 0),
-                messages=[dict(id=str(m.rowid), subject=m.subject[:200], sender=m.from_addr[:200],
-                               date=m.date, unread=m.unread, flagged=bool(m.pre["flagged"]),
-                               state=states[m.rowid]) for m in page],
+                messages=messages,
                 next_offset=offset+len(page) if offset+len(page)<count else None)
 
 
@@ -263,14 +291,54 @@ def status(source, plan_id, offset=0, limit=20):
     return _report(plan, _observe(source, plan), offset, limit)
 
 
-def _verify_chunk(source, plan, chunk):
+class _AttachmentWait:
+    """One bounded read-only wait budget shared by all chunks in this apply."""
+
+    def __init__(self):
+        self.unsettled = set()
+        self.remaining = 45.0 if (config.triage_verify_interval() > 0
+                                  and config.triage_verify_polls() > 1) else 0.0
+
+    def settle(self, source, plan, messages, seen, *, final=False):
+        # Probe for a delayed drop only once per plan. A clean chunk stays fast.
+        if not final and not any(s == "attachment_pending" for s, _ in seen.values()):
+            return self.checked(seen)
+        start = monotonic()
+        stable = 0
+        while self.remaining > 0:
+            states = {s for s, _ in seen.values()}
+            if not states <= {"moved", "attachment_pending"}:
+                break
+            self.unsettled.update(mid for mid, (state, _) in seen.items()
+                                  if state == "attachment_pending")
+            stable = stable + 1 if states == {"moved"} else 0
+            left = self.remaining - (monotonic() - start)
+            if stable >= 3 or left <= 0:
+                break
+            sleep(min(1.0 if stable else 2.0, left))
+            seen = _observe(source, plan, messages)
+        self.remaining = max(0.0, self.remaining - (monotonic() - start))
+        if stable >= 3:
+            self.unsettled.difference_update(seen)
+        return self.checked(seen)
+
+    def checked(self, seen):
+        # A single positive sample at the deadline must not finalize the plan.
+        for mid in self.unsettled.intersection(seen):
+            if seen[mid][0] == "moved":
+                seen[mid] = "attachment_pending", seen[mid][1]
+        return seen
+
+
+def _verify_chunk(source, plan, chunk, wait):
     # Most index commits land just after the Apple event. Probe early,
     # keeping the configured total retry window for slower stores.
     interval = max(0, config.triage_verify_interval())
     deadline = monotonic() + interval * max(0, config.triage_verify_polls() - 1)
     delay = 0.05
     while True:
-        if all(s == "moved" for s, _ in _observe(source, plan, chunk).values()):
+        seen = wait.settle(source, plan, chunk, _observe(source, plan, chunk))
+        if all(s == "moved" for s, _ in seen.values()):
             return True
         left = deadline - monotonic()
         if left <= 0:
@@ -312,6 +380,7 @@ def _run(source, plan):
     # its cache. Only local stores get a single predicate move. For EWS,
     # amortize process startup while issuing one guarded event per item.
     provider = scheme(plan.target["url"])
+    wait = _AttachmentWait()
     grouped = provider == "local"
     chunk_size = {"local": 50, "ews": 25}.get(provider, 10)
     plan.status = "batch_running"
@@ -329,7 +398,7 @@ def _run(source, plan):
             plans.save(plan)
             outcome, elapsed = mail_moves.move_chunk(plan, chunk, grouped=grouped)
             progress["osascript_ms"] += elapsed
-            if not _verify_chunk(source, plan, chunk):
+            if not _verify_chunk(source, plan, chunk, wait):
                 progress["last_error"] = outcome if outcome != "ok" else "pending_verification"
                 break
         if progress["last_error"]:
@@ -339,6 +408,10 @@ def _run(source, plan):
     if provider == "ews" and remaining and not progress["last_error"]:
         sleep(min(1.0, max(0.0, config.triage_verify_interval())))
     observations = _observe(source, plan)
+    if (provider == "ews" and remaining and not progress["last_error"]
+            and any(m.pre["has_attachment"] for m in plan.messages)):
+        observations = wait.settle(source, plan, plan.messages, observations, final=True)
+    observations = wait.checked(observations)
     counts = Counter(s for _, s in _classify(plan, observations))
     progress.update(planned=len(plan.messages), verified=counts["verified"],
                     acted=len(progress["attempted"]),

@@ -534,6 +534,18 @@ same account. For deletion use the existing capped `triage_plan_delete`.
   indicators. Exchange uses individual moves in scripts of at most 25.
   Local folders support grouped moves up to 50. Other accounts use tens.
   Allow sufficient client timeout for large selections.
+- Exchange can drop a redundant display name such as `"a@example.org" <a@example.org>`
+  when reindexing a moved message. Destination and restore checks accept the
+  bare address in either direction, including ASCII case differences. The
+  source check before a move still requires the exact original sender.
+- When a moved Exchange message temporarily loses its attachment indicator,
+  apply polls the local index without repeating the move. With polling enabled,
+  the extra wait is capped at 45 seconds across the whole apply. It checks for
+  three consecutive matches after a gap and during the final attachment check.
+  A clean batch with attachments normally adds two seconds at the end.
+  Affected messages stay `pending` with an optional `attachment_pending: true`
+  hint in the message entry. Recheck with `mailbox_batch_status`
+  after synchronization. The indicator describes the index, not file integrity.
 - After a disconnect, call `mailbox_batch_status` first. A live owner
   blocks concurrent apply. Use `resume=true` on apply for unattempted
   messages in an unexpired plan. A pending or duplicate identity stops
