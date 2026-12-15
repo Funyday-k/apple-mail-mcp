@@ -8,7 +8,7 @@ shipped binary ever *serves* them. Deleting `mcp.run()` from
 two subprocess tests in test_cli.py, which assert only `returncode == 0`
 and an empty stdout, a bar that a server doing nothing at all clears.
 
-So this module is the only place that launches `email-mcp` the way
+So this module is the only place that launches `apple-mailbox-mcp` the way
 ~/.claude.json launches it (bare, no arguments — the compatibility promise
 of contract §7), performs a genuine `initialize` handshake, and asserts
 against what comes back over the wire: the frozen twenty-one tools, the eleven
@@ -58,7 +58,7 @@ WIRE_TIMEOUT = 90.0
 # On-disk state the child would otherwise write under the real ~/.email-mcp.
 # The child is a genuine second process, so the suite's autouse monkeypatch
 # guards do not reach it — every path has to be pinned through the env.
-# ONE root since v0.11 (spool/plans/graph/fts/audit derive from it) plus
+# One state root (spool/plans/graph/fts/audit derive from it) plus
 # the attachment scratch, which is deliberately NOT under the root.
 _STATE_DIRS = ("STATE_DIR", "ATTACH_DIR")
 
@@ -67,7 +67,7 @@ def _server_command() -> list[str]:
     """The command a client actually registers: the bare console script
     sitting next to the interpreter under test. Falls back to the module
     entry point when the package was not pip-installed (fresh checkout)."""
-    script = Path(sys.executable).with_name("email-mcp")
+    script = Path(sys.executable).with_name("apple-mailbox-mcp")
     if script.exists():
         return [str(script)]
     return [sys.executable, "-m", "email_mcp.cli"]
@@ -127,7 +127,7 @@ def _envelope(result) -> dict:
 def test_bare_invocation_completes_a_real_initialize_handshake(
     tmp_path, mail_fixture,
 ):
-    """`email-mcp` with no arguments must answer `initialize` — the whole
+    """`apple-mailbox-mcp` with no arguments must answer `initialize` — the whole
     of contract §7's compatibility promise to the existing registration."""
     async def body(session, init):
         return init

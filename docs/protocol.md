@@ -1,65 +1,11 @@
-# Standard server protocol contract (v1)
+# Standard server protocol
 
-This contract covers the standard server’s 21 tools, including response
-formats, error codes, retries, limits and audit records. The protocol version
-is independent of the package release. The [bulk server](bulk-reads.md)
-exposes four separate read-only tools.
+## 1. Tools
 
-Sections: 1 scope + conformance table · 2 envelope semantics · 3 the one
-error-code namespace · 4 idempotency + retry · 5 caps + TTLs · 6 audit event
-schema v1 · 7 wire safety · 8 versioning.
-
----
-
-## 1. Scope and per-tool conformance
-
-The contract originally covered all 20 MCP tools of v0.10: the 19 shipping at
-v0.9 plus `audit` (new in v0.10, contract-compliant from birth). The additive
-`create_draft` tool brings the current surface to 21. With
-`EMAIL_MCP_READ_ONLY=1` exactly the 11 read-side tools register; the 10
-mutating tools never exist in that session.
-
-Conformance is staged deliberately:
-
-- **v0.10 (this release, 2026-07/08)** eliminates every wire leak — no
-  exception ever escapes to the MCP transport again — by adding coded
-  failure envelopes to previously-**crashing** paths ("belts", §3.5).
-  A crash is not a contract, so belting it breaks nothing. v0.10 does NOT
-  touch any existing success shape, and does not add codes to existing
-  prose-only `{ok: false, error}` failures.
-- **v0.11 (surface)** finishes the job: bare success shapes gain envelopes,
-  every failure carries a `code` from §3 (the SendError prose → code
-  assignments of §3.4, made on paper here, get wired), and outputSchema is
-  frozen by snapshot. inputSchema is already frozen at v0.10 (§8).
-
-| # | Tool | Side | Success shape today | Failure shape today | v0.10 change | Fully conformant at |
-|---|------|------|--------------------|--------------------|--------------|---------------------|
-| 1 | `search_emails` | R | `{ok: true, fts, results}` | crashed on bad `before`/`after` (ValueError leak) | belt: coded failures (`invalid_input`, `mail_unavailable`, `internal_error`) | **v0.10** |
-| 2 | `get_email` | R | **bare** shaped dict (v0.7-compat choice) | crashed on unknown id / unreadable store; `{ok: false, error}` (no code) on bad view | belt: coded failures on the crash paths (`not_found`, `mail_unavailable`, …) | v0.11 (success envelope + coded bad-view) |
-| 3 | `get_emails_batch` | R | `{ok: true, view, emails, errors}` — per-id failures are data in `errors[]` | `{ok: false, error}` (no code) on bad view / >50 ids | belt on crash paths | v0.11 (codes on the two rejects; `errors[].code`) |
-| 4 | `get_thread` | R | **bare array** of refs | crashes leak | none — **deferred**: its declared outputSchema is an array, so a coded dict cannot be returned without breaking the declared schema | v0.11 (gains envelope) |
-| 5 | `list_mailboxes` | R | **bare array** | crashes leak | none — **deferred** (same reason as get_thread) | v0.11 |
-| 6 | `list_recent` | R | **bare array** | crashes leak | none — **deferred** (same reason as get_thread) | v0.11 |
-| 7 | `get_attachment` | R | **bare** dict (path, meta) | crashed on unknown id / vanished file | belt: coded failures | v0.11 (success envelope) |
-| 8 | `refresh_mail` | R | `{ok, before, after, new_messages, …}` (hardened since v0.4) | `{ok: false, error, error_code?}` — numeric osascript code, no string code | none needed (already total) | v0.11 (string `code` via §3.3 map) |
-| 9 | `list_scheduled` | R | `{ok: true, dispatcher_installed, …states}` | `{ok: false, error}` (no code) on unknown state | belt on crash paths | v0.11 (code on the reject) |
-| 10 | `doctor` | R | `{ok, read_only, checks}` — **`ok` reports environment health**, not tool failure (documented exception to §2) | already total | gains the `audit` check | **v0.10** |
-| 11 | `audit` | R | `{ok: true, events, files_scanned, skipped_lines}` | `{ok: false, code, error, fix?}` | **new tool** — born conformant | **v0.10** |
-| 12 | `send_email` | W | `{ok: true, message_id, to, cc, bcc, subject, attachments, bootstrapped}` | `{ok: false, error}` — SendError prose, no code | audit `send` event on every terminal outcome | v0.11 (codes per §3.4) |
-| 13 | `reply_email` | W | same as send_email | same | audit `reply` event | v0.11 (codes per §3.4) |
-| 14 | `schedule_email` | W | `{ok: true, id, send_at, message_id, executor, …, warning?}` | `{ok: false, error}` — prose | audit `schedule` event | v0.11 (codes per §3.4) |
-| 15 | `cancel_scheduled` | W | `{ok: true, id, status, subject, was_due}` | `{ok: false, error}` — **7 prose-only failure sites**, no codes | audit `cancel` event | v0.11 (sites gain codes from §3; unknown id → `not_found`, the rest pinned in the v0.11 plan) |
-| 16 | `triage_plan` | W | `{ok: true, plan_id, count, expires_at, summary, actions, messages}` | `{ok: false, code, error}` — TriageError codes | belt closes the `before`/`after` ValueError leak | **v0.10** |
-| 17 | `triage_plan_delete` | W | same as triage_plan | same | same belt | **v0.10** |
-| 18 | `triage_apply` | W | `{ok: true, status, planned, acted, failures[], verified, pending[], …}` — per-message failures are data | `{ok: false, code, error}` | belt (carries `operation_id: plan_id`); audit `plan_finish` via plans.finish | **v0.10** |
-| 19 | `mailbox_create` | W | `{ok: true, existed, applescript, index_verified, mail_verified, warning}` | `{ok: false, code, error}` | audit `mailbox_create` event (created only) | **v0.10** |
-| 20 | `mailbox_delete` | W | `{ok: true, existed, deleted, mail_verified, method?, warning}` | `{ok: false, code, error}` (incl. the literal-only codes, §3.1) | audit `mailbox_delete` event (issued only) | **v0.10** |
-| 21 | `create_draft` | W | `{ok: true, draft_id, message_id, to, cc, subject, folder, account}` — files our composer's MIME into the identity's own Drafts via Graph, never sends; verified by three-legged readback (isDraft / our internetMessageId / the drafts folder) | `{ok: false, code, error}` — `draft_unsupported` when the identity declares no drafts lane (no fallback, ever) | **new at 2026-08-02** (additive, §8) — audit `draft` event on both terminals | born conformant |
-
-The three formerly bare-**list** tools (4–6) were the only v0.10 tools whose
-conformance was deferred: their old output shape was an array, so a failure
-envelope would have broken it. They gained envelopes exactly once at v0.11,
-together with the output-shape snapshot freeze.
+The [standard server](reference.md#tool-reference) registers 21 tools.
+With `EMAIL_MCP_READ_ONLY=1` it registers only the 11 read-side tools.
+The [bulk server](bulk-reads.md) has four separate read-only tools.
+Use `tools/list` to inspect the active session’s schemas.
 
 ## 2. Envelope semantics
 
@@ -104,21 +50,10 @@ Rules:
 
 ## 3. The error-code namespace
 
-One flat namespace. Before v0.10 five separate systems existed: (1) the
-TriageError codes, (2) two literal-only dict codes on mailbox_delete,
-(3) the item-level result codes inside triage_apply, (4) the numeric
-osascript error map, and (5) SendError prose prefixes (with smtp's secret
-errors carrying no prefix at all). This section consolidates all five; the
-machine-readable mirror is `email_mcp/codes.py` (data-only module — flat
-constants, frozensets, `OSA_CODE_MAP`). A code means the same thing on
-every tool that uses it. Codes are never renamed or removed after v1.0;
-adding one is additive (§8).
+The code definitions live in `email_mcp/domain/codes.py`. Clients should
+branch on the code, since the human-readable explanation may change.
 
-### 3.1 Triage & mailbox codes (tool-level, live on the wire since v0.6–v0.8)
-
-The 22 codes raised via `TriageError` in `email_mcp/triage.py`, verbatim,
-plus the 2 literal-only codes that appear directly in mailbox_delete's
-failure dicts (no exception class behind them):
+### 3.1 Triage and mailbox codes
 
 | Code | Raised by | Meaning |
 |------|-----------|---------|
@@ -167,8 +102,7 @@ tool-level code:
 | `batch_timeout` | osascript was killed at its chunk's deadline; verification (over a drain-sized window) may still confirm the message — the detail names the escape hatches (`EMAIL_MCP_TRIAGE_TIMEOUT`, `EMAIL_MCP_TRIAGE_DELETE_MAX`) |
 | `not_attempted` | an earlier chunk stopped the batch, or another message failed the current local move chunk's identity guard; no action was issued for this message, so re-plan to retry |
 
-`get_emails_batch`'s `errors[]` entries are `{id, error}` prose today; they
-gain an `errors[].code` (from `not_found`/`invalid_input`) at v0.11.
+Each `get_emails_batch` failure in `errors[]` includes `id`, `error` and `code`.
 
 ### 3.3 osascript numeric map
 
@@ -183,20 +117,11 @@ maps to (`OSA_CODE_MAP` in codes.py):
 | `-25211` | `accessibility_denied` | Accessibility explicitly disabled for the host process |
 | `-10000` | `script_error` | "AppleEvent handler failed" — generic. **Advisory on mailbox delete**: Mail's delete verb often returns −10000 even when deletion succeeded, so there the outcome is decided by a live re-probe, never by this code |
 
-`refresh_mail` currently surfaces the raw number as `error_code`; at v0.11
-it additionally carries the mapped string `code`.
+`refresh_mail` exposes the raw `error_code` and the mapped string `code`.
 
-### 3.4 Send codes — v0.11 target assignments (frozen on paper now)
+### 3.4 Send codes
 
-Today every send-path failure is `{ok: false, error}` with prose conventions:
-a `header_injection:` / `invalid_recipient:` prefix from the composer, a
-`[<identity>/<driver>]` lane prefix from the transports — and **no prefix at
-all** on the smtp driver's secret-source errors (the known gap). v0.11 maps
-every SendError raise site to a code from this table; the assignment is
-frozen HERE so v0.11 implements rather than designs. The set is
-`SEND_CODES_V011` in codes.py.
-
-| Prose today (raise site) | v0.11 `code` |
+| Failure | Code |
 |--------------------------|--------------|
 | `header_injection: …` (compose-time CR/LF/NUL fence) | `header_injection` |
 | `invalid_recipient: …` (control chars or unusable bare address in to/cc/bcc) | `invalid_recipient` |
@@ -212,7 +137,7 @@ frozen HERE so v0.11 implements rather than designs. The set is
 | ssh_sendmail "ssh not found on PATH." / pipe "command not found: …" | `transport_unavailable` |
 | ssh_sendmail "delivery pipe timed out …" / "delivery failed (exit N) …"; pipe "hung for 60s" / "delivery failed (exit N)"; smtp "SMTP delivery via host:port failed: …" | `delivery_failed` |
 | smtp "SMTP auth failed for …" (wrong/expired app password) | `auth_failed` |
-| **smtp's UNPREFIXED secret errors** — `security`/`op` CLI not found, Keychain/1Password read timed out (locked app, unanswerable prompt), item/reference not readable | `credentials_unavailable` (v0.11 also adds the missing `[identity/smtp]` lane prefix to the prose) |
+| SMTP secret source unavailable or unreadable | `credentials_unavailable` |
 | transports "unknown transport driver …" / "bad transport params …"; smtp "needs a secret source"; pipe "\`command\` is empty."; every `IdentityError` about the identities file (malformed TOML, missing default, missing from_addr, duplicate from_addr, unknown driver/executor, graph table problems, no identity configured at all) | `identity_misconfigured` |
 | `IdentityError` "unknown identity 'X'. Available: …" (bad `from_identity` argument) | `unknown_identity` |
 
@@ -220,9 +145,9 @@ These codes surface on `send_email`, `reply_email`, `schedule_email`, and —
 because `IdentityError`/`GraphError` subclass `SendError` — inside
 `cancel_scheduled`'s failure prose too.
 
-### 3.5 Belt codes (new at v0.10) and the dispatcher code
+### 3.5 Exception handling and dispatcher errors
 
-The v0.10 wire-safety belts convert previously-crashing paths into coded
+The tool boundary converts exceptions into coded
 envelopes (`BELT_CODES` in codes.py). Every belt logs the full traceback to
 the log file and returns `fix: "run doctor"`:
 
@@ -282,8 +207,8 @@ failure.
 
 ## 5. Caps and TTLs (live config defaults)
 
-Caps REJECT, never truncate. Values below are the v1.3 defaults from
-`email_mcp/config.py`; env overrides are shown where available.
+Caps REJECT, never truncate. Values below are the defaults from
+`email_mcp/config.py`. Environment overrides are shown where available.
 
 | Limit | Default | Knob |
 |-------|---------|------|
@@ -392,7 +317,7 @@ recorded", never as proof the mutation did not happen.
 (filters: `since`/`until`/`tool`/`event`/`plan_id`/`operation_id`/`limit`)
 returns `{ok: true, events (newest-first), files_scanned, skipped_lines}` —
 torn or corrupt lines are skipped and counted, never fatal. CLI:
-`email-mcp audit --tail/--since/…` (JSONL on stdout). `doctor`
+`apple-mailbox-mcp audit --tail/--since/…` (JSONL on stdout). `doctor`
 gains an `audit` check (dir exists, perms, writability).
 
 ## 7. Wire safety
@@ -404,14 +329,13 @@ gains an `audit` check (dir exists, perms, writability).
 - **No exception crosses the wire.** Every tool is total: any path that
   could raise is either handled with a specific code or caught by a belt
   that logs the full traceback and returns
-  `{ok: false, code: "internal_error", error, fix: "run doctor"}`. The v0.10
-  carve-out for the three formerly array-shaped tools ended at v0.11.
+  `{ok: false, code: "internal_error", error, fix: "run doctor"}`.
 - Every tool return is JSON-serializable (dataclasses/datetimes converted
   at the boundary).
 - **One result, two compatible representations.** Tool calls carry the same
   envelope as legacy JSON text and as MCP `structuredContent`; the two are
   byte-semantically identical. `{ok: false}` remains an application result
-  with MCP `isError: false`, preserving the v1 error-handling contract.
+  with MCP `isError: false`.
 - **The advertised surface is complete.** Every tool has a human title,
   parameter descriptions, safety annotations, bounded/enum input schemas,
   and a JSON output schema with its typed success shape plus the common
@@ -424,64 +348,14 @@ gains an `audit` check (dir exists, perms, writability).
 - SendError/TriageError messages are caller-fixable by construction and
   safe to surface verbatim.
 
-## 8. Versioning and compatibility
+## 8. Schema compatibility
 
-- **This contract is v1.** It binds from v0.10 forward; v0.11 completes
-  conformance (§1); v1.0.0 publishes the commitment.
-- **Additive-only after v1.0**: new tools, new optional input parameters,
-  new envelope keys, new codes, new audit event types/fields may be added.
-  Existing keys/codes/events never change meaning, get renamed, or get
-  removed. A breaking change means v2.
-- **Codes**: the namespace in §3 only grows. Dispatching on a code is safe
-  forever; dispatching on error prose is not (prose may be reworded).
-- **inputSchema: existing parameters retain their v0.10 meanings.** New
-  optional parameters are additive. On 2026-08-24 the advertised snapshot was
-  deliberately regenerated to publish descriptions plus constraints and
-  vocabularies that the implementation already enforced or bounded (page
-  caps, views, scheduled states, refresh limits, triage actions). This changes
-  client guidance, not the v1 parameters or envelope behavior.
-  On 2026-09-28, `triage_apply` adds optional `exclude_ids`. The input snapshot
-  is deliberately updated. Omitted or empty exclusions apply the full plan.
-  Receipts retain `planned` as the original count and add `selected` and
-  `excluded`; intentional exclusions never become failures or pending items.
-- **outputSchema: frozen at v0.11**, after the bare shapes (§1, tools
-  2, 4–7) take their one allowed break into envelopes. That break is the
-  known normalization debt named in the roadmap and happens exactly once.
-  - *Additive growth 2026-08-01* (snapshot regenerated deliberately):
-    `list_mailboxes` entries gain `local_count` — messages actually in
-    the local store, alongside the server-side `total` (Gmail label
-    mailboxes advertise thousands with zero local rows; everything lives
-    under `[Gmail]/All Mail`). `search_emails` and `list_recent` gain
-    `note` — set when an empty page was scoped to such a server-side-only
-    mailbox, so the emptiness explains itself instead of reading as tool
-    failure.
-  - *Additive growth 2026-08-06* (snapshot regenerated deliberately —
-    the body-gap fix): `get_email`/`get_emails_batch` full-view emails
-    gain `body_source` — null for the normal live-store read;
-    `"server_backfill"` when the local store holds no body (Mail never
-    downloaded it) and `body_text` is the mailbox's own server copy the
-    FTS backfill fetched via Graph. Provenance is declared, never
-    implied. `search_emails.fts` gains `partial` (headers-only local
-    files — the same coverage hole `missing` always reported) and
-    `backfilled` (docs recovered by the Graph lane).
-  - *Additive growth 2026-11-15* (no snapshot change: `fts` is an open
-    dict and `note` was already `str|null`): `search_emails.fts` gains
-    `hits_returned`, `hits_other_pages` and `hits_dropped` (reason to
-    count), which together account for every one of `hits`; `note` also
-    names the body matches a page leaves out, whenever one was dropped or
-    an empty page's matches sit on other pages. `hits` keeps its meaning:
-    body matches for the query text before any filter.
-  - *MCP declaration 2026-08-24:* the frozen typed success shapes are now
-    emitted as standards-valid MCP `outputSchema` entries, paired with the
-    common failure envelope. Previously they were enforced only by the local
-    derived snapshot. The response itself is unchanged and remains available
-    as legacy text as well as identical structured content.
-- **SDK compatibility:** CI exercises the MCP SDK 2.2.0 floor and
-  current MCP SDK 2.x. The server continues to negotiate earlier protocol
-  revisions, and the stdio command and server name remain unchanged.
-- **Audit schema**: `v` is bumped only for breaking changes to the event
-  envelope; adding optional fields does not bump it. Readers must ignore
-  unknown fields and tolerate mixed `v` within one file month.
-- Spool manifests and plan files keep their compatibility story (older
-  manifests without `identity`/`executor` fields keep working via
-  defaults) — the ledger never requires migrating them.
+Keep existing fields and codes stable. Review changes to required keys,
+field types and error semantics as interface changes. New optional fields,
+tools and codes can be added without changing existing meanings.
+
+The tests compare the current server against three reviewed snapshots in
+`tests/snapshots/`. The input snapshot covers parameters, the output
+snapshot covers Python return types, and the wire snapshot covers declared
+MCP output schemas for both success and failure. Update affected snapshots
+only after reviewing the intended interface change.

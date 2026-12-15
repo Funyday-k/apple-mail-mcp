@@ -401,7 +401,7 @@ def test_schema_probe_records_columns(mail_fixture):
 
 
 # ---------------------------------------------------------------------- #
-# v0.8: FTS body hits folded into search()                                #
+# FTS body hits folded into search()                                #
 # ---------------------------------------------------------------------- #
 
 

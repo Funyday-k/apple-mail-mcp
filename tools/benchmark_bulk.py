@@ -15,7 +15,6 @@ from time import perf_counter
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-ROOT = Path(__file__).resolve().parents[1]
 ENVELOPE = ["id", "from_addr", "to", "cc", "subject", "date", "thread_id", "unread", "has_attachment"]
 DETAIL = ["flagged", "attachment_count", "attachment_types", "is_reply"]
 BODY = ["body_text", "body_html"]
@@ -65,13 +64,14 @@ class Meter:
 
 
 @asynccontextmanager
-async def connection(args, temp, checkout=None):
+async def connection(args, temp, *, bulk=False):
     env = {"EMAIL_MCP_READ_ONLY": "1", "PYTHONDONTWRITEBYTECODE": "1",
-           "EMAIL_MCP_STATE_DIR": str(temp / "baseline"),
-           "APPLE_MAIL_BULK_CACHE": str(temp / ("cache" if checkout == ROOT else "previous-cache"))}
+           "EMAIL_MCP_STATE_DIR": str(temp / "state"),
+           "APPLE_MAIL_BULK_CACHE": str(temp / "cache")}
     if os.environ.get("EMAIL_MCP_MAIL_DIR"):
         env["EMAIL_MCP_MAIL_DIR"] = os.environ["EMAIL_MCP_MAIL_DIR"]
-    command = [sys.executable, "-m", "email_mcp.bulk_server"] if checkout else [args.original]
+    module = "email_mcp.bulk_server" if bulk else "email_mcp.cli"
+    command = [sys.executable, "-m", module]
     # Measure only the server child. Its pipes pass straight through the supervisor.
     usage_path = temp / "usage.json"
     wrapper = """
@@ -86,7 +86,7 @@ sys.exit(child.returncode)
 """
     params = StdioServerParameters(command=sys.executable,
                                    args=["-c", wrapper, str(usage_path), *command],
-                                   cwd=checkout or temp, env=env)
+                                   cwd=temp, env=env)
     async with stdio_client(params) as (r, w), ClientSession(r, w) as session:
         await session.initialize()
         await session.list_tools()
@@ -162,34 +162,27 @@ async def run(args):
     for i in range(args.rounds):
         with tempfile.TemporaryDirectory() as folder:
             temp = Path(folder)
-            async with connection(args, temp) as old:
-                reference, bodies = await baseline(old, re.compile(args.subject))
-            print(json.dumps(dict(run=i+1, mode="original", metrics=old.records, usage=old.usage,
-                                  records=len(reference), bodies=len(bodies))), flush=True)
-            versions = [("hybrid", ROOT)]
-            if args.previous:
-                versions.append(("previous", args.previous.resolve()))
-            if i % 2:
-                versions.reverse()
-            for label, checkout in versions:
-                token = None
-                for mode in ("cold", "warm"):
-                    async with connection(args, temp, checkout) as new:
-                        checks, token = await enhanced(new, reference, bodies, token)
-                    print(json.dumps(dict(run=i+1, mode=label + "_" + mode, metrics=new.records,
-                                          usage=new.usage, checks=checks)), flush=True)
-                    for part in ("index_only", "metadata", "body"):
-                        v = checks.get(part)
-                        if v and (v["fields"] or v["id_difference"] or v["duplicate"]):
-                            raise RuntimeError("Comparison failed; check live drift and field differences")
+            async with connection(args, temp) as standard:
+                reference, bodies = await baseline(standard, re.compile(args.subject))
+            print(json.dumps(dict(run=i+1, mode="standard", metrics=standard.records,
+                                  usage=standard.usage, records=len(reference),
+                                  bodies=len(bodies))), flush=True)
+            token = None
+            for mode in ("cold", "warm"):
+                async with connection(args, temp, bulk=True) as bulk:
+                    checks, token = await enhanced(bulk, reference, bodies, token)
+                print(json.dumps(dict(run=i+1, mode="bulk_" + mode, metrics=bulk.records,
+                                      usage=bulk.usage, checks=checks)), flush=True)
+                for part in ("index_only", "metadata", "body"):
+                    v = checks.get(part)
+                    if v and (v["fields"] or v["id_difference"] or v["duplicate"]):
+                        raise RuntimeError("Comparison failed; check live drift and field differences")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--account", required=True)
     parser.add_argument("--mailbox", required=True)
-    parser.add_argument("--original", required=True, help="Absolute path to the original executable")
     parser.add_argument("--subject", default="(?!)", help="Full-match regex for optional body cohort")
-    parser.add_argument("--previous", type=Path, help="Trusted checkout of a previous bulk revision")
     parser.add_argument("--rounds", type=int, default=1)
     asyncio.run(run(parser.parse_args()))

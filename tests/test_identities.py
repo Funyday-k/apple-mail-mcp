@@ -37,7 +37,7 @@ def _write_toml(tmp_path, monkeypatch, text: str):
 
 
 def test_absent_file_without_from_addr_names_the_remedy():
-    """The v0.8 guard: neither an identities file nor EMAIL_MCP_FROM_ADDR
+    """Neither an identities file nor EMAIL_MCP_FROM_ADDR
     (defaults are empty post-flip) → ONE clear IdentityError with the
     remedy, instead of a cascade of empty-From failures downstream."""
     with pytest.raises(IdentityError) as ei:

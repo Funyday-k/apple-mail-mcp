@@ -1,4 +1,4 @@
-"""Wire-safety belts on the server tools (docs/v1-contract.md §3.5/§7),
+"""Wire-safety belts on the server tools (docs/protocol.md §3.5/§7),
 now one boundary in envelope.py: previously-crashing paths return coded
 envelopes; the FULL traceback goes to the file log, never the wire."""
 from __future__ import annotations
@@ -77,7 +77,7 @@ def test_unknown_or_bad_ids_return_not_found_and_invalid_input(
     assert server.tool_get_attachment("424242", "1.2")["code"] == "not_found"
     assert server.tool_get_email("not-a-rowid")["code"] == "invalid_input"
 
-    # Success is the v0.11 envelope and never gains failure keys.
+    # The success envelope never gains failure keys.
     ok = server.tool_get_email("100")
     assert ok["ok"] is True
     assert "code" not in ok and "fix" not in ok

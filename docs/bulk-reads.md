@@ -1,6 +1,6 @@
 # Bulk reads for Apple Mail
 
-The local Python + Rust MCP server adds four read tools alongside the usual Apple Mail server. The normal entry points, write permissions, plan limits, and mail database are unchanged. Both processes can run together. The companion has no mail mutation tools.
+The local Python + Rust MCP server adds four read tools alongside the usual Apple Mail server. The standard server retains its write permissions and plan limits. Both processes can run together. The companion has no mail mutation tools.
 
 ## Run from a checkout
 
@@ -64,19 +64,20 @@ Search and explicit-ID reads return next_offset. Repeat the same arguments with 
 
 ## Benchmark
 
-Run the client in an environment with the same MCP SDK as the baseline. Use an absolute original executable and an explicit folder. Do not commit any live mailbox results.
+The benchmark starts both servers from the package installed in the active
+Python environment. Install this checkout first and select a local folder.
+Keep live mailbox results private.
 
 ```sh
 .venv/bin/python tools/benchmark_bulk.py \
-  --original /absolute/path/to/original/apple-mailbox-mcp \
   --account '<account UUID>' --mailbox Inbox \
   --subject 'Example digest|Example notification' --rounds 3
 ```
 
-For a historical comparison, pass `--previous /path/to/trusted/checkout` to the **benchmark only**. It executes that checkout in its own process and cache. Alternate rounds reverse the order of the two bulk revisions. Only run checkouts you trust. A supervisor records each server process's lifetime user + system CPU time and peak resident memory via wait4, including initialization and any additional probes. These are process-level metrics, separate from the main timed workload.
+A supervisor records each server process's lifetime user + system CPU time and peak resident memory via wait4, including initialization and any additional probes. These are process-level metrics, separate from the main timed workload.
 
-Each round starts the baseline in read-only mode with disposable state. It then starts the companion with a fresh cache and restarts it with that same cache. The optional subject regex is matched against the entire trimmed subject. The baseline and companion use identical body IDs. The client compares the fields and bodies in memory and emits aggregate JSON lines. A mismatch stops the benchmark. Check for concurrent mailbox changes before interpreting a failure.
+Each round starts the baseline in read-only mode with disposable state. It then starts the companion with a fresh cache and restarts it with that same cache. The optional subject regex is matched against the entire trimmed subject. The baseline and companion use identical body IDs. The client compares the fields and bodies in memory and emits aggregate JSON lines. A mismatch stops the benchmark. Use a fully downloaded folder. Missing MIME files can yield unknown fields on one server and empty values on the other. Check the reported coverage and field counts. Check for concurrent mailbox changes before interpreting a failure.
 
-Compare the original index + metadata + body calls with the companion metadata + body calls. The latter metadata projection already contains the selected index fields. Index-only, overview and sync are separate probes. Timing sums elapsed MCP call times, including transport and SDK parsing, excluding process startup, initialization, tool listing and client comparison. Text bytes measure the UTF-8 text content only. Cold refers to the application cache. The benchmark does not flush operating system caches.
+Compare the standard server’s index + metadata + body calls with the companion metadata + body calls. The latter metadata projection already contains the selected index fields. Index-only, overview and sync are separate probes. Timing sums elapsed MCP call times, including transport and SDK parsing, excluding process startup, initialization, tool listing and client comparison. Text bytes measure the UTF-8 text content only. Cold refers to the application cache. The benchmark does not flush operating system caches.
 
 Run `python -m pytest -q tests/test_bulk.py` on the synthetic fixture for cache invalidation, interrupted work, partial mail, filtering, paging and folder isolation.

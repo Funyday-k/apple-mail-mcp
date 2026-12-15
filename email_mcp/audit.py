@@ -2,7 +2,7 @@
 
 The ledger indexes the truths already frozen elsewhere (spool manifests,
 plan files, Message-IDs) — it does not create truth. Schema v1 is specified
-in docs/v1-contract.md §6. Storage: monthly JSONL files under the state
+in docs/protocol.md §6. Storage: monthly JSONL files under the state
 tree's audit leaf — ~/.email-mcp/audit/YYYY-MM.jsonl, dir 0700, files 0600.
 
 Two writer processes exist (server + launchd dispatcher), so an append is

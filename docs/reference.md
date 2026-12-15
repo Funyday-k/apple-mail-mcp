@@ -9,6 +9,11 @@ unavailable while reading continues to work.
 
 ## Install
 
+The only installed command is `apple-mailbox-mcp`. When upgrading a client
+configuration, point its standard server command at this executable in your
+virtual environment. Existing state under `~/.email-mcp` stays in place.
+See the [protocol](protocol.md), [architecture](architecture.md) and [release checks](release-checks.md).
+
 For the current fork, follow the [release installation steps](../README.md#install-on-macos). The commands below describe the standard server. The [bulk server](bulk-reads.md) runs alongside it and needs no sending identity. To upgrade this fork, install a new asset from [GitHub Releases](https://github.com/Funyday-k/apple-mail-mcp/releases).
 
 For development, install stable Rust and the Xcode Command Line Tools, then run:
@@ -45,8 +50,8 @@ the 11 non-mutating mail tools register.
 The normal operator view is intentionally human-readable:
 
 ```bash
-email-mcp --help
-email-mcp status
+apple-mailbox-mcp --help
+apple-mailbox-mcp status
 ```
 
 `status` groups mail access, sending, search, activity history and scheduled
@@ -56,10 +61,10 @@ attempt count and last error. Its numbered next steps prefer automatic repair
 when available and otherwise name the exact diagnostic or recovery command.
 It remains available when the managed state configuration itself is refused.
 
-For scripts, `email-mcp status --json` prints the same snapshot as JSON. For
-the complete low-level diagnostic report use `email-mcp doctor`; safe managed
-repairs are previewed and applied with `email-mcp doctor --fix`. Raw scheduled
-record details remain available with `email-mcp dispatcher --status`.
+For scripts, `apple-mailbox-mcp status --json` prints the same snapshot as JSON. For
+the complete low-level diagnostic report use `apple-mailbox-mcp doctor`; safe managed
+repairs are previewed and applied with `apple-mailbox-mcp doctor --fix`. Raw scheduled
+record details remain available with `apple-mailbox-mcp dispatcher --status`.
 
 For a cautious first run, restrict an environment-configured identity to its
 own address by adding this flag to the server's `env` block:
@@ -164,7 +169,7 @@ transport error instead of being repaired.
 End-to-end send test (real delivery — use one of your own addresses first):
 
 ```bash
-email-mcp --send-test you@example.org
+apple-mailbox-mcp --send-test you@example.org
 ```
 
 Prints `{ok, message_id, to, cc, bcc, ...}`. A non-self address is refused
@@ -173,7 +178,7 @@ only when the selected identity declares an allowlist or
 
 ## Identities & transports
 
-Since v0.7.0 outgoing mail is routed by **identity**: the From: address
+Outgoing mail is routed by **identity**: the From: address
 decides the transport. `~/.email-mcp/identities.toml` (override:
 `EMAIL_MCP_IDENTITIES`) maps identity names to a From address, a transport
 driver, and that driver's parameters; `send_email` / `reply_email` /
@@ -187,7 +192,7 @@ domains.
 identity named `default` is synthesized from the environment. The minimal
 trio for the ssh lane is `EMAIL_MCP_FROM_ADDR`, `EMAIL_MCP_SEND_HOST` and
 `EMAIL_MCP_SEND_USER` — set those three and sending works with no TOML file.
-Since 0.8.0 the defaults are empty: with neither a file nor
+The defaults are empty: with neither a file nor
 `EMAIL_MCP_FROM_ADDR`, the send tools fail with a clear
 `no sending identity configured` error naming both remedies. Reading needs
 no sending configuration at all.
@@ -264,7 +269,7 @@ security add-generic-password -s email-mcp-gmail -a you@gmail.com -w 'your-app-p
 Check every configured lane in one shot (part of the full diagnostic run):
 
 ```bash
-email-mcp doctor
+apple-mailbox-mcp doctor
 ```
 
 The `transports` check reports `{default, identities: {name: {ok, ...,
@@ -274,13 +279,13 @@ a cold socket). `--transport-check` survives as a deprecated alias that
 prints exactly that one check. To exercise a specific lane end-to-end:
 
 ```bash
-email-mcp --send-test you@gmail.com --from-identity gmail
+apple-mailbox-mcp --send-test you@gmail.com --from-identity gmail
 ```
 
 ## Smoke test
 
 ```bash
-email-mcp --selftest
+apple-mailbox-mcp --selftest
 ```
 
 Prints a small JSON summary (number of mailboxes, newest subject/from/date). If this works, the MCP server will work.
@@ -288,7 +293,7 @@ Prints a small JSON summary (number of mailboxes, newest subject/from/date). If 
 To exercise `refresh_mail` end-to-end against the live Mail.app:
 
 ```bash
-email-mcp --refresh-test --refresh-wait 5
+apple-mailbox-mcp --refresh-test --refresh-wait 5
 ```
 
 Prints `{ok, applescript_duration_ms, before, after, new_messages, ...}`. Exit code is non-zero on failure (permission denied, Mail.app missing, timeout).
@@ -296,7 +301,7 @@ Prints `{ok, applescript_duration_ms, before, after, new_messages, ...}`. Exit c
 ## Run the test suite
 
 ```bash
-cd email-mcp
+cd apple-mail-mcp
 pytest
 ```
 
@@ -341,13 +346,13 @@ The tests build a fake `~/Library/Mail/V10` tree in `tmp_path` — they don't re
 
 The old per-component overrides (`EMAIL_MCP_SPOOL_DIR`,
 `EMAIL_MCP_PLANS_DIR`, `EMAIL_MCP_GRAPH_DIR`, `EMAIL_MCP_FTS_DIR` and
-`EMAIL_MCP_AUDIT_DIR`) are retired. If one is still set, email-mcp refuses
+`EMAIL_MCP_AUDIT_DIR`) are retired. If one is still set, apple-mailbox-mcp refuses
 the state configuration and tells you to replace it with
 `EMAIL_MCP_STATE_DIR`; it never silently writes to two state trees.
 
 ## Tool reference
 
-All 21 tools return JSON-friendly objects. email-mcp never opens Mail's own
+All 21 tools return JSON-friendly objects. apple-mailbox-mcp never opens Mail's own
 database writable: mailbox changes go through Mail.app. “Read-only mode” is
 about mail mutation, not absolute filesystem purity—`search_emails` may
 incrementally maintain the private FTS index, `get_attachment` materialises a
@@ -402,7 +407,7 @@ draft to the wrong account ([archived security review, §2.12](https://github.co
 
 Drafts are a **declared, per-identity capability**: `drafts = "graph"`
 plus a `[name.graph]` block (Microsoft/Exchange mailboxes — CERN, o365,
-outlook.com work accounts). `email-mcp setup` enables it with one plain
+outlook.com work accounts). `apple-mailbox-mcp setup` enables it with one plain
 question and one browser sign-in; the sign-in is bound to the identity's
 own address and refused otherwise. Identities without a lane get
 `{ok: false, code: "draft_unsupported"}` carrying the enable steps — the
@@ -411,8 +416,8 @@ tool never files into a different account instead.
 Success is verified against Exchange, three legs or failure: the message
 is a draft, it is OUR message (`internetMessageId` matches), and it sits
 in the Drafts folder. `draft_id` is the server-side id; find the local
-copy by subject or Message-ID once Mail syncs. No attachments on drafts
-(v1); `in_reply_to` is accepted for threading.
+copy by subject or Message-ID once Mail syncs. Drafts support threading through
+`in_reply_to` and do not support attachments.
 
 ## Scheduled send (`schedule_email` / `list_scheduled` / `cancel_scheduled`)
 
@@ -428,7 +433,7 @@ database:
 - Manifest creates and updates use a same-directory temporary file, flush the
   file, atomically replace the live record, and flush the directory. An
   interrupted update therefore leaves the previous valid manifest intact.
-  `list_scheduled`, `email-mcp dispatcher --status`, and `email-mcp doctor`
+  `list_scheduled`, `apple-mailbox-mcp dispatcher --status`, and `apple-mailbox-mcp doctor`
   report corrupt JSON, missing `.eml`/manifest pairs and interrupted temp
   files; healthy siblings are still listed and dispatched.
 - For local transports, a **launchd agent**
@@ -441,7 +446,7 @@ database:
   so it can fire while the Mac is offline.
 - Failures retry with backoff (2/5/15/45/120 min, `EMAIL_MCP_SEND_RETRIES`
   attempts, default 5), then park in `failed/` with the error + a macOS
-  notification. `email-mcp status` lists each parked message and its actual
+  notification. `apple-mailbox-mcp status` lists each parked message and its actual
   error. Fix the reported cause, reschedule it from the MCP client, and keep
   the failed record until the replacement is confirmed. A dispatcher pass
   holds an exclusive lock on the spool (`spool/locks/`) for recovery,
@@ -469,17 +474,17 @@ database:
 - Authorization happens at **schedule time** (inside the MCP server, where
   your config lives); the dispatcher deliberately does not re-check — it
   runs under launchd's bare environment where identity policy is not loaded.
-- `email-mcp setup` installs the background sender and ends with a readiness
-  or guided-recovery handoff. Use `email-mcp status` for the normal overview.
-  Its direct operational commands are `email-mcp dispatcher --status`,
-  `email-mcp dispatcher --install-launchd` and
-  `email-mcp dispatcher --uninstall-launchd`; the log is at
+- `apple-mailbox-mcp setup` installs the background sender and ends with a readiness
+  or guided-recovery handoff. Use `apple-mailbox-mcp status` for the normal overview.
+  Its direct operational commands are `apple-mailbox-mcp dispatcher --status`,
+  `apple-mailbox-mcp dispatcher --install-launchd` and
+  `apple-mailbox-mcp dispatcher --uninstall-launchd`; the log is at
   `~/.email-mcp/dispatcher.log`. Both agents carry the `EMAIL_MCP_*`
   settings in force when they were installed (paths made absolute), so a
   custom state root is the root the worker reads; change a setting and
-  `email-mcp doctor --fix` re-renders them.
+  `apple-mailbox-mcp doctor --fix` re-renders them.
   Install and uninstall also boot out and
-  remove any pre-v0.8 agent (`com.paris.email-mcp-dispatcher`), so
+  remove the obsolete dispatcher agent (`com.paris.email-mcp-dispatcher`), so
   upgrading never leaves two dispatchers ticking over the same spool.
 
 ## Triage (`triage_plan` / `triage_apply` / `mailbox_create` / `mailbox_delete`)
@@ -521,7 +526,7 @@ batches through Mail and checks the results against the index.
 
 ## Body search coverage and recovery
 
-Search responses, `email-mcp fts --status --json`, and `doctor` expose the
+Search responses, `apple-mailbox-mcp fts --status --json`, and `doctor` expose the
 same coverage guidance. Counts cover all accounts, even when a particular
 search is filtered. `coverage.state` is `incomplete` when known body gaps or
 uncrawled rows remain, `unknown` when backlog cannot be checked, and
@@ -563,7 +568,7 @@ repaired ledger holes, reappearances and deferred retries.
 ## Extension points
 
 - **More sources**: implement `EmailSource` in `email_mcp/sources/`, register in `email_mcp/sources/__init__.py::_REGISTRY`, select via `EMAIL_MCP_SOURCE`.
-- **Body indexing** is already built in: `email-mcp fts --build` indexes
+- **Body indexing** is already built in: `apple-mailbox-mcp fts --build` indexes
   local `.emlx` bodies, and `search_emails` folds those hits in
   transparently.
 - Additional providers and write capabilities should extend the source,

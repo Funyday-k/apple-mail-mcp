@@ -95,7 +95,7 @@ def test_refusal_without_a_declared_lane_names_the_enable_steps(monkeypatch):
                                    from_identity="nodrafts")
     assert out["ok"] is False
     assert out["code"] == codes.DRAFT_UNSUPPORTED
-    assert "email-mcp setup" in out["error"]
+    assert "apple-mailbox-mcp setup" in out["error"]
     assert fake.calls == []  # refused before any network
 
 

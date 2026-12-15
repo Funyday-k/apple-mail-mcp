@@ -7,4 +7,4 @@ Use the [fork installation guide](README.md#install-on-macos) and the assets fro
 3. Follow the [stdio example](README.md#connect-your-mcp-client). Keep existing servers and permissions intact. The host app needs user-granted Mail access. Keep the bulk cache in a private local directory.
 4. Verify `list_mailboxes` on the standard server and `mailbox_overview` on the bulk server. Use the exact account UUID and folder name. See [coverage and checkpoints](docs/bulk-reads.md#local-coverage-and-recovery).
 
-The standard server's setup and update commands refer to an upstream installation workflow. Upgrade this fork using its GitHub Release assets.
+Use `apple-mailbox-mcp setup` to configure local state. The `update` command migrates state. To upgrade the software, install an explicit fork release or build the current checkout with `python -m pip install .`.

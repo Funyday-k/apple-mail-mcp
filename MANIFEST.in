@@ -1,5 +1,7 @@
-include docs/architecture.md docs/reference.md docs/benchmarks.md llms-install.md setup.cfg
+include docs/*.md llms-install.md setup.cfg
 
-include rust/Cargo.toml rust/Cargo.lock docs/bulk-reads.md
+include rust/Cargo.toml rust/Cargo.lock
 recursive-include rust/src *.rs
-include tools/benchmark_bulk.py
+include tools/*.py
+include tests/*.py tests/fixtures/setup_answers.json
+include tests/snapshots/input_schemas.json tests/snapshots/output_schemas.json tests/snapshots/wire_output_schemas.json

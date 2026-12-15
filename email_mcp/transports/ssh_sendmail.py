@@ -1,8 +1,6 @@
-"""SSH + remote sendmail transport — today's production path, de-Parised.
+"""SSH transport for remote sendmail.
 
-Bodies extracted from `sender.py` (v0.6.0) with the config getters replaced
-by constructor parameters, so any host/user/socket/bootstrap combination
-works. Delivery pipes RFC-822 bytes to `<delivery_cmd> -t -i -f <mail_from>`
+Delivery pipes RFC-822 bytes to `<delivery_cmd> -t -i -f <mail_from>`
 over an existing SSH ControlMaster session; if the session is cold, a
 headless bootstrap script re-establishes it.
 """

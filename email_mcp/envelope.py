@@ -2,7 +2,7 @@
 
 Tools are pure functions returning typed values or raising typed errors;
 this module is the ONLY place those become MCP wire dicts
-(docs/v1-contract.md §2, §3, §7):
+(docs/protocol.md §2, §3, §7):
 
     typed value       -> {ok: true, ...data}
     typed ToolError   -> {ok: false, code, error, fix?, operation_id?}

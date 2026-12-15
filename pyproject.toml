@@ -43,9 +43,6 @@ Repository = "https://github.com/Funyday-k/apple-mail-mcp"
 
 [project.scripts]
 apple-mailbox-mcp = "email_mcp.cli:main"
-apple-mail-mcp = "email_mcp.cli:main"
-# Back-compat alias for existing local configs; not advertised.
-email-mcp = "email_mcp.cli:main"
 
 [tool.setuptools]
 packages = [

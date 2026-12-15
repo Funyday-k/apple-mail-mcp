@@ -253,3 +253,39 @@ def test_native_is_required_and_incomplete_frames_fail_closed(local, mail_fixtur
     record = api.get_emails_bulk(*SCOPE, ["101"])["results"][0]
     assert record["coverage"] == "unavailable"
     assert record["is_reply"] is None and record["attachment_types"] is None
+
+
+@pytest.mark.parametrize("include_missing", [False, True])
+def test_benchmark_uses_the_current_servers(mail_fixture, tmp_path, include_missing):
+    """Exercise all three runs with fixture mail and no external executable."""
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    if not include_missing:
+        # The IMAP-only row has no local MIME data to compare.
+        with sqlite3.connect(mail_fixture / "MailData/Envelope Index") as db:
+            db.execute("UPDATE messages SET mailbox=2 WHERE ROWID=200")
+    root = Path(__file__).resolve().parents[1]
+    env = {k: v for k, v in os.environ.items() if not k.startswith("EMAIL_MCP_")}
+    env.update(HOME=str(tmp_path), EMAIL_MCP_MAIL_DIR=str(mail_fixture))
+    run = subprocess.run(
+        [sys.executable, str(root / "tools" / "benchmark_bulk.py"),
+         "--account", LOCAL, "--mailbox", "Inbox", "--subject", ".*"],
+        cwd=tmp_path, env=env, text=True, capture_output=True, timeout=90,
+    )
+    if include_missing:
+        assert run.returncode != 0 and "Comparison failed" in run.stderr
+        results = json.loads(run.stdout.splitlines()[-1])["checks"]
+        assert results["coverage"]["missing"] == 1
+        assert results["metadata"]["fields"]["attachment_count"] == 1
+        return
+    assert run.returncode == 0, run.stdout + run.stderr[-1800:]
+    rows = [json.loads(line) for line in run.stdout.splitlines()]
+    assert [r["mode"] for r in rows] == ["standard", "bulk_cold", "bulk_warm"]
+    assert rows[0]["records"] == rows[0]["bodies"] > 0
+    for result in rows[1:]:
+        assert result["checks"]["body"]["count"] == rows[0]["bodies"]
+        assert result["checks"]["metadata"]["count"] == rows[0]["records"]

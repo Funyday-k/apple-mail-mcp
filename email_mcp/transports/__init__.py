@@ -21,13 +21,8 @@ class SendError(ToolError):
     """Raised for caller-fixable send failures (blocked recipient, dead
     transport, empty fields). The message is safe to surface verbatim.
 
-    Moved here from `sender.py` in v0.7.0 so drivers can raise it without
-    importing the composer; `sender` re-exports it, so `sender.SendError`
-    stays the same class for every existing importer and `except` clause.
-
-    Every raise site names its §3.4 code (docs/v1-contract.md — frozen on
-    paper at v0.10, on the wire since v0.11); the class default covers a
-    bare `SendError("…")` from a replaced delivery seam.
+    Drivers share this error type with the composer. See docs/protocol.md
+    §3.4 for the codes returned by each send path.
     """
 
     code = codes.DELIVERY_FAILED

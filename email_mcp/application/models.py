@@ -181,7 +181,7 @@ class ScheduleListing:
                     "records were left untouched"
                 ),
                 "fix": (
-                    "run `email-mcp dispatcher --status`, then reconcile "
+                    "run `apple-mailbox-mcp dispatcher --status`, then reconcile "
                     "every path in integrity.issues before deleting or "
                     "rescheduling mail"
                 ),

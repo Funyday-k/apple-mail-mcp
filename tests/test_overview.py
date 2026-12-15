@@ -77,7 +77,7 @@ def test_failed_schedule_is_visible_and_has_a_recovery_path():
     assert "Quarterly update" in text
     assert "SMTP authentication failed" in text
     assert "20260824T120000Z-deadbeef" in text
-    assert "email-mcp dispatcher --status" in text
+    assert "apple-mailbox-mcp dispatcher --status" in text
     assert "reschedule" in text.lower()
 
 
@@ -86,7 +86,7 @@ def test_repairable_install_findings_lead_with_doctor_fix():
     snap = overview.build(_doctor_report(), [finding], _scheduling())
 
     assert snap["ready"] is False
-    assert snap["next_steps"][0] == "email-mcp doctor --fix"
+    assert snap["next_steps"][0] == "apple-mailbox-mcp doctor --fix"
     assert snap["findings"] == [{
         "check": checks.TREE_MODES,
         "detail": "two private folders are open",

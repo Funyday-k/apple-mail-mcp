@@ -538,7 +538,7 @@ def test_doctor_audit_check_reports_and_gates_top_level_ok(
     # side-effect free: the probe wrote no event of its own
     assert len(_events(audit_dir_guard)) == 1
 
-    # run() carries it as a top-level sibling of `checks` — the v0.9
+    # run() carries it as a top-level sibling of `checks` — the
     # checks membership stays frozen — and folds it into overall ok.
     monkeypatch.setattr(doctor, "_CHECKS", ())  # keep osascript etc. out
     report = doctor.run()

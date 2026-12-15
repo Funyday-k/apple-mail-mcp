@@ -93,7 +93,7 @@ class BackgroundUseCases(ApplicationService):
         if entry.attempts >= self._max_retries:
             self._queue.move(entry, source, "failed")
             self._notifier.notify(
-                "email-mcp: send FAILED",
+                "apple-mailbox-mcp: send FAILED",
                 f"{entry.subject!r} to {', '.join(entry.to)} — {error[:120]}",
             )
             outcome, note = "failed", "failed"
@@ -126,7 +126,7 @@ class BackgroundUseCases(ApplicationService):
         entry.last_error = report.verdict
         self._queue.move(entry, "sending", "failed")
         self._notifier.notify(
-            "email-mcp: send PARTIAL",
+            "apple-mailbox-mcp: send PARTIAL",
             f"{entry.subject!r} — refused: {', '.join(report.refused)}",
         )
         self._event(

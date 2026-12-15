@@ -1,4 +1,4 @@
-"""Server-layer read shapes: get_email views (under the v0.11 {ok, email}
+"""Server-layer read shapes: get_email views (under the {ok, email}
 envelope), get_emails_batch, and the search_emails {ok, fts, results}
 envelope with per-hit body_match.
 
@@ -38,14 +38,13 @@ def src(mail_fixture, monkeypatch) -> AppleMailSource:
 
 
 def test_view_full_data_is_byte_identical_under_the_envelope(src):
-    """v0.11: the bare v0.7 dict took its one allowed break into {ok,
-    email} (contract §1 row 2) — the email DATA itself is unchanged."""
-    legacy = json.dumps(to_jsonable(src.get("100")), sort_keys=True)
+    """The envelope preserves the source message byte for byte."""
+    expected = json.dumps(to_jsonable(src.get("100")), sort_keys=True)
     out = tool_get_email("100")
     assert out["ok"] is True and set(out) == {"ok", "email"}
-    assert json.dumps(out["email"], sort_keys=True) == legacy
+    assert json.dumps(out["email"], sort_keys=True) == expected
     full = tool_get_email("100", view="full")
-    assert json.dumps(full["email"], sort_keys=True) == legacy
+    assert json.dumps(full["email"], sort_keys=True) == expected
 
 
 def test_view_metadata_drops_bodies_keeps_the_rest(src):
@@ -186,7 +185,7 @@ def test_search_envelope_present_without_query(src):
 
 # --------------------------------------------------------------------- #
 # the formerly-bare tools (contract §1 rows 4-7): their one allowed     #
-# break into envelopes, taken at v0.11                                  #
+# Response envelopes                                  #
 # --------------------------------------------------------------------- #
 
 

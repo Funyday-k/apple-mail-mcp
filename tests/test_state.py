@@ -1,4 +1,4 @@
-"""State-tree policy suite (email_mcp.state) — v0.11-clean S1.
+"""State-tree policy suite (email_mcp.state).
 
 The whole refusal policy as ONE table; adoption's effects; reader purity.
 Concept: one promise, one place, one test — a policy row that fails here
@@ -172,7 +172,7 @@ def test_explicit_nonempty_root_with_marker_resolves(tmp_path, monkeypatch):
 
 
 def test_default_root_is_exempt_from_content_check(tmp_path, monkeypatch):
-    """The v0.10 upgrade path: an unmarked, populated ~/.email-mcp still
+    """An unmarked, populated ~/.email-mcp still
     resolves, and adoption marks it — only explicit overrides must prove
     themselves with the marker."""
     home = _fake_home(tmp_path, monkeypatch)
@@ -184,7 +184,7 @@ def test_default_root_is_exempt_from_content_check(tmp_path, monkeypatch):
     assert isinstance(r, Resolved) and r.root == root
     r.adopt()
     assert (root / MARKER).is_file()
-    assert (root / "spool" / "pending").is_dir()  # v0.10 content preserved
+    assert (root / "spool" / "pending").is_dir()  # existing content preserved
 
 
 def test_relative_override_resolves_against_cwd(tmp_path, monkeypatch):

@@ -1,7 +1,4 @@
-"""§3.4 send codes on the wire (docs/v1-contract.md — frozen on paper at
-v0.10, wired at v0.11): every send/reply/schedule failure carries its
-assigned code; cancel_scheduled's prose-only failure sites gain §3 codes;
-refresh_mail gains the §3.3 mapped string code."""
+"""Check delivery, cancellation and refresh errors against docs/protocol.md."""
 from __future__ import annotations
 
 import subprocess

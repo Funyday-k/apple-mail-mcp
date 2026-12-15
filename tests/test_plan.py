@@ -1,4 +1,4 @@
-"""Action algebra suite (email_mcp.plan) — v0.11-clean S3.
+"""Action algebra suite (email_mcp.plan).
 
 Constructor fences, the pure preview, the one effectful walk, evidence-
 derived honesty, and the two additive audit event types.

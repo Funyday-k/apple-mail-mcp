@@ -6,11 +6,8 @@ audit} — `ok` is the AND of every non-advisory check (the audit ledger
 check included); checks carrying `advisory: true` (accessibility; a
 transports check whose only failures self-heal, e.g. a cold SSH socket)
 warn without gating `ok`. `fix` appears only when there is a concrete
-next step (a Settings pane or a command). The v0.10 ledger check reports as the top-level `audit`
-section, NOT a tenth member of `checks`: that mapping's membership is the
-v0.9 doctor surface, pinned by its shape tests, and v0.10 does not touch
-existing success shapes (docs/v1-contract.md §8) — folding it into
-`checks` is v0.11's move, with the outputSchema freeze.
+next step (a Settings pane or a command). The audit check is reported at the
+top level beside `checks` (docs/protocol.md §8).
 Checks never mutate anything:
 transports are healthchecked but never bootstrapped, the FTS index is
 statted but never created, and the osascript probes are benign reads.
@@ -255,7 +252,7 @@ _AGENT_EXIT_FIX = (
 _GAP_MIN_TOTAL = 1000
 _GAP_WARN_RATIO = 0.15
 _FTS_AGENT_EXIT_FIX = (
-    "run `email-mcp setup` — it verifies the nightly refresh and walks "
+    "run `apple-mailbox-mcp setup` — it verifies the nightly refresh and walks "
     "the Full Disk Access grant hands-on; the log is {log}")
 
 
@@ -289,7 +286,7 @@ def check_dispatcher() -> dict:
             f"log mtime {log_mtime or 'never'}"]
     fixes: list[str] = []
     if not installed:
-        fixes.append("email-mcp dispatcher --install-launchd")
+        fixes.append("apple-mailbox-mcp dispatcher --install-launchd")
     # Installed is the plist; SCHEDULED is launchd. An unloaded agent
     # (bootstrap failed at setup, or booted out) delivers nothing until
     # the next login while every file probe reads healthy.
@@ -297,7 +294,7 @@ def check_dispatcher() -> dict:
     if loaded is False:
         bits.append("installed but NOT loaded — scheduled sends will not "
                     "fire")
-        fixes.append("email-mcp doctor --fix   # re-bootstraps installed "
+        fixes.append("apple-mailbox-mcp doctor --fix   # re-bootstraps installed "
                      "agents")
     if legacy:
         bits.append(f"legacy plist(s): {', '.join(legacy)}")
@@ -310,7 +307,7 @@ def check_dispatcher() -> dict:
     if not pending_integrity["ok"]:
         bits.append(f"{len(pending_integrity['issues'])} pending-spool "
                     "integrity issue(s)")
-        fixes.append("scheduled records need attention — run `email-mcp "
+        fixes.append("scheduled records need attention — run `apple-mailbox-mcp "
                      "dispatcher --status` and reconcile every named file")
     out: dict = {
         # Not installed only bites once something is waiting to send.
@@ -363,13 +360,13 @@ def check_spool_plans() -> dict:
             "issue(s); raw file counts are shown, readable counts are "
             "reported separately"
         )
-        fixes.append("scheduled records need attention — run `email-mcp "
+        fixes.append("scheduled records need attention — run `apple-mailbox-mcp "
                      "dispatcher --status`; keep each named .eml until "
                      "you have reconciled or rescheduled it")
     if stranded:
         problems.append(f"{len(stranded)} stranded claim(s) in sending/: "
                         f"{', '.join(sorted(stranded))}")
-        fixes.append("email-mcp dispatcher   # one pass recovers "
+        fixes.append("apple-mailbox-mcp dispatcher   # one pass recovers "
                      "stranded claims")
 
     counts_txt = ", ".join(f"{s} {n}" for s, n in counts.items())
@@ -413,7 +410,7 @@ def check_fts() -> dict:
 
     if fts._plist_path().exists() and _agent_loaded(fts.LAUNCHD_LABEL) is False:
         return result(False, "nightly sync agent installed but NOT loaded — it will not run",
-                      fix="email-mcp doctor --fix   # re-bootstraps installed agents")
+                      fix="apple-mailbox-mcp doctor --fix   # re-bootstraps installed agents")
     last_exit = _agent_last_exit(fts.LAUNCHD_LABEL)
     if last_exit not in (None, 0):
         return result(False, f"nightly sync agent last exited {last_exit}",
@@ -640,8 +637,7 @@ def render(report: dict, *, indent: str = "") -> list[str]:
 
 def run() -> dict:
     """Run every check. Returns {ok, read_only, checks, audit} — the
-    ledger check rides beside `checks` (see the module docstring for why
-    its membership stays at the v0.9 nine) but still gates `ok`: a ledger
+    ledger check is separate from `checks` and gates `ok`. A ledger
     that silently drops events is a red doctor. Advisory failures
     (accessibility — an optional fallback's permission; a transports
     check whose only failures self-heal) do NOT gate `ok`: `ok` answers

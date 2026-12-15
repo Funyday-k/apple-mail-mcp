@@ -1,6 +1,6 @@
 """MCP-facing metadata, JSON Schemas, and structured result adaptation.
 
-The core ``tool_*`` functions intentionally keep returning the v1 envelope
+The core ``tool_*`` functions intentionally keep returning the standard envelope
 dict.  This module adapts that stable contract to newer MCP capabilities:
 
 * human titles and complete ToolAnnotations;
@@ -294,7 +294,7 @@ def _json_schema(tp: typing.Any) -> dict:
             # Dataclass serialisation includes fields even when they have a
             # Python default, so they are required on the actual wire.
             "required": [field.name for field in fields],
-            # Additive response keys remain compatible with the v1 contract.
+            # Additive response keys remain compatible with the standard protocol.
             "additionalProperties": True,
         }
     raise TypeError(f"cannot derive MCP JSON Schema for {tp!r}")
@@ -362,7 +362,7 @@ def _output_model(tool_name: str, return_type: typing.Any) -> type[_WireEnvelope
 
 def _call_result(data: dict) -> CallToolResult:
     if not isinstance(data, dict) or not isinstance(data.get("ok"), bool):
-        raise TypeError("MCP tool broke the v1 envelope contract: want {ok: bool}")
+        raise TypeError("MCP tool broke the standard envelope contract: want {ok: bool}")
     return CallToolResult(
         content=[TextContent(
             type="text",

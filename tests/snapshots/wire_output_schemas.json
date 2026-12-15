@@ -1,0 +1,2472 @@
+{
+  "audit": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "events": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "files_scanned": {
+            "type": "integer"
+          },
+          "ok": {
+            "const": true
+          },
+          "skipped_lines": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ok",
+          "events",
+          "files_scanned",
+          "skipped_lines"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "cancel_scheduled": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ok": {
+            "const": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "was_due": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "id",
+          "status",
+          "subject",
+          "was_due"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "create_draft": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "cc": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "draft_id": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "message_id": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "draft_id",
+          "message_id",
+          "to",
+          "cc",
+          "subject",
+          "folder",
+          "account"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "doctor": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "get_attachment": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "attachment": {
+            "additionalProperties": true,
+            "properties": {
+              "mime": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "size": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "name",
+              "mime",
+              "size",
+              "path"
+            ],
+            "type": "object"
+          },
+          "ok": {
+            "const": true
+          }
+        },
+        "required": [
+          "ok",
+          "attachment"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "get_email": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "properties": {
+                  "attachments": {
+                    "items": {
+                      "additionalProperties": true,
+                      "properties": {
+                        "attachment_id": {
+                          "type": "string"
+                        },
+                        "mime": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "size": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "mime",
+                        "size",
+                        "attachment_id"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "body_html": {
+                    "type": "string"
+                  },
+                  "body_source": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "body_text": {
+                    "type": "string"
+                  },
+                  "flags": {
+                    "additionalProperties": {
+                      "type": "boolean"
+                    },
+                    "type": "object"
+                  },
+                  "headers": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "ref": {
+                    "additionalProperties": true,
+                    "properties": {
+                      "account": {
+                        "type": "string"
+                      },
+                      "cc": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "date": {
+                        "format": "date-time",
+                        "type": "string"
+                      },
+                      "from_addr": {
+                        "type": "string"
+                      },
+                      "has_attachment": {
+                        "type": "boolean"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "mailbox": {
+                        "type": "string"
+                      },
+                      "snippet": {
+                        "type": "string"
+                      },
+                      "subject": {
+                        "type": "string"
+                      },
+                      "thread_id": {
+                        "type": "string"
+                      },
+                      "to": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "unread": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "subject",
+                      "from_addr",
+                      "to",
+                      "cc",
+                      "date",
+                      "mailbox",
+                      "account",
+                      "snippet",
+                      "unread",
+                      "has_attachment",
+                      "thread_id"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "ref",
+                  "headers",
+                  "body_text",
+                  "body_html",
+                  "attachments",
+                  "flags",
+                  "body_source"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": true,
+                "properties": {
+                  "attachments": {
+                    "items": {
+                      "additionalProperties": true,
+                      "properties": {
+                        "attachment_id": {
+                          "type": "string"
+                        },
+                        "mime": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "size": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "mime",
+                        "size",
+                        "attachment_id"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "flags": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "headers": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "ref": {
+                    "additionalProperties": true,
+                    "properties": {
+                      "account": {
+                        "type": "string"
+                      },
+                      "cc": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "date": {
+                        "format": "date-time",
+                        "type": "string"
+                      },
+                      "from_addr": {
+                        "type": "string"
+                      },
+                      "has_attachment": {
+                        "type": "boolean"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "mailbox": {
+                        "type": "string"
+                      },
+                      "snippet": {
+                        "type": "string"
+                      },
+                      "subject": {
+                        "type": "string"
+                      },
+                      "thread_id": {
+                        "type": "string"
+                      },
+                      "to": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "unread": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "subject",
+                      "from_addr",
+                      "to",
+                      "cc",
+                      "date",
+                      "mailbox",
+                      "account",
+                      "snippet",
+                      "unread",
+                      "has_attachment",
+                      "thread_id"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "ref",
+                  "headers",
+                  "attachments",
+                  "flags"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": true,
+                "properties": {
+                  "date": {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "from_addr": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "mailbox": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "unread": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "subject",
+                  "from_addr",
+                  "date",
+                  "mailbox",
+                  "unread"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "ok": {
+            "const": true
+          }
+        },
+        "required": [
+          "ok",
+          "email"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "get_emails_batch": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "emails": {
+            "items": {
+              "anyOf": [
+                {
+                  "additionalProperties": true,
+                  "properties": {
+                    "attachments": {
+                      "items": {
+                        "additionalProperties": true,
+                        "properties": {
+                          "attachment_id": {
+                            "type": "string"
+                          },
+                          "mime": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "mime",
+                          "size",
+                          "attachment_id"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "body_html": {
+                      "type": "string"
+                    },
+                    "body_source": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "body_text": {
+                      "type": "string"
+                    },
+                    "flags": {
+                      "additionalProperties": {
+                        "type": "boolean"
+                      },
+                      "type": "object"
+                    },
+                    "headers": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    },
+                    "ref": {
+                      "additionalProperties": true,
+                      "properties": {
+                        "account": {
+                          "type": "string"
+                        },
+                        "cc": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "date": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "from_addr": {
+                          "type": "string"
+                        },
+                        "has_attachment": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "mailbox": {
+                          "type": "string"
+                        },
+                        "snippet": {
+                          "type": "string"
+                        },
+                        "subject": {
+                          "type": "string"
+                        },
+                        "thread_id": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "unread": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "subject",
+                        "from_addr",
+                        "to",
+                        "cc",
+                        "date",
+                        "mailbox",
+                        "account",
+                        "snippet",
+                        "unread",
+                        "has_attachment",
+                        "thread_id"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "headers",
+                    "body_text",
+                    "body_html",
+                    "attachments",
+                    "flags",
+                    "body_source"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": true,
+                  "properties": {
+                    "attachments": {
+                      "items": {
+                        "additionalProperties": true,
+                        "properties": {
+                          "attachment_id": {
+                            "type": "string"
+                          },
+                          "mime": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "mime",
+                          "size",
+                          "attachment_id"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "flags": {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    "headers": {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    "ref": {
+                      "additionalProperties": true,
+                      "properties": {
+                        "account": {
+                          "type": "string"
+                        },
+                        "cc": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "date": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "from_addr": {
+                          "type": "string"
+                        },
+                        "has_attachment": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "mailbox": {
+                          "type": "string"
+                        },
+                        "snippet": {
+                          "type": "string"
+                        },
+                        "subject": {
+                          "type": "string"
+                        },
+                        "thread_id": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "unread": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "subject",
+                        "from_addr",
+                        "to",
+                        "cc",
+                        "date",
+                        "mailbox",
+                        "account",
+                        "snippet",
+                        "unread",
+                        "has_attachment",
+                        "thread_id"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "headers",
+                    "attachments",
+                    "flags"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": true,
+                  "properties": {
+                    "date": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "from_addr": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "mailbox": {
+                      "type": "string"
+                    },
+                    "subject": {
+                      "type": "string"
+                    },
+                    "unread": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "subject",
+                    "from_addr",
+                    "date",
+                    "mailbox",
+                    "unread"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "errors": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "error": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "error",
+                "code"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "ok": {
+            "const": true
+          },
+          "view": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "view",
+          "emails",
+          "errors"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "get_thread": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "thread": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "account": {
+                  "type": "string"
+                },
+                "cc": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "date": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "from_addr": {
+                  "type": "string"
+                },
+                "has_attachment": {
+                  "type": "boolean"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "mailbox": {
+                  "type": "string"
+                },
+                "snippet": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "thread_id": {
+                  "type": "string"
+                },
+                "to": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "unread": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "subject",
+                "from_addr",
+                "to",
+                "cc",
+                "date",
+                "mailbox",
+                "account",
+                "snippet",
+                "unread",
+                "has_attachment",
+                "thread_id"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "thread"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "list_mailboxes": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "mailboxes": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "account": {
+                  "type": "string"
+                },
+                "local_count": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "total": {
+                  "type": "integer"
+                },
+                "unread": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "account",
+                "name",
+                "path",
+                "total",
+                "unread",
+                "local_count"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "ok": {
+            "const": true
+          }
+        },
+        "required": [
+          "ok",
+          "mailboxes"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "list_recent": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "messages": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "account": {
+                  "type": "string"
+                },
+                "cc": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "date": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "from_addr": {
+                  "type": "string"
+                },
+                "has_attachment": {
+                  "type": "boolean"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "mailbox": {
+                  "type": "string"
+                },
+                "snippet": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "thread_id": {
+                  "type": "string"
+                },
+                "to": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "unread": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "subject",
+                "from_addr",
+                "to",
+                "cc",
+                "date",
+                "mailbox",
+                "account",
+                "snippet",
+                "unread",
+                "has_attachment",
+                "thread_id"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ok": {
+            "const": true
+          }
+        },
+        "required": [
+          "ok",
+          "messages",
+          "note"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "list_scheduled": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "mailbox_create": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "mailbox_delete": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "refresh_mail": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "applescript_duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "new_messages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "waited_seconds": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "ok",
+          "applescript_duration_ms",
+          "waited_seconds",
+          "before",
+          "after",
+          "new_messages",
+          "error",
+          "error_code",
+          "code"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "reply_email": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "accepted": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "attachments": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bcc": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bootstrapped": {
+            "type": "boolean"
+          },
+          "cc": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message_id": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "refused": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "message_id",
+          "to",
+          "cc",
+          "bcc",
+          "subject",
+          "attachments",
+          "bootstrapped",
+          "error",
+          "accepted",
+          "refused",
+          "code"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "schedule_email": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "accepted": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "attachments": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "bcc": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "cc": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "claimed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "executor": {
+            "type": "string"
+          },
+          "graph_draft_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "identity": {
+            "type": "string"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message_id": {
+            "type": "string"
+          },
+          "next_attempt_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ok": {
+            "const": true
+          },
+          "refused": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "send_at": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "id",
+          "send_at",
+          "created_at",
+          "to",
+          "cc",
+          "bcc",
+          "subject",
+          "attachments",
+          "message_id",
+          "status",
+          "attempts",
+          "next_attempt_at",
+          "last_error",
+          "delivered_at",
+          "identity",
+          "executor",
+          "graph_draft_id",
+          "accepted",
+          "refused",
+          "code",
+          "claimed_at"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "search_emails": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "fts": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ok": {
+            "const": true
+          },
+          "results": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "account": {
+                  "type": "string"
+                },
+                "body_match": {
+                  "type": "boolean"
+                },
+                "cc": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "date": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "from_addr": {
+                  "type": "string"
+                },
+                "has_attachment": {
+                  "type": "boolean"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "mailbox": {
+                  "type": "string"
+                },
+                "snippet": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "thread_id": {
+                  "type": "string"
+                },
+                "to": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "unread": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "subject",
+                "from_addr",
+                "to",
+                "cc",
+                "date",
+                "mailbox",
+                "account",
+                "snippet",
+                "unread",
+                "has_attachment",
+                "thread_id",
+                "body_match"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "fts",
+          "results",
+          "note"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "send_email": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "accepted": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "attachments": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bcc": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bootstrapped": {
+            "type": "boolean"
+          },
+          "cc": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message_id": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "refused": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "message_id",
+          "to",
+          "cc",
+          "bcc",
+          "subject",
+          "attachments",
+          "bootstrapped",
+          "error",
+          "accepted",
+          "refused",
+          "code"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "triage_apply": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "triage_plan": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "actions": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "action": {
+                  "type": "string"
+                },
+                "color": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "mailbox": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "action",
+                "mailbox",
+                "color"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "date": {
+                  "type": "string"
+                },
+                "from_addr": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "mailbox": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "unread": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "subject",
+                "from_addr",
+                "date",
+                "mailbox",
+                "unread"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "ok": {
+            "const": true
+          },
+          "plan_id": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "plan_id",
+          "count",
+          "expires_at",
+          "summary",
+          "actions",
+          "messages"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "triage_plan_delete": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "actions": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "action": {
+                  "type": "string"
+                },
+                "color": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "mailbox": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "action",
+                "mailbox",
+                "color"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "date": {
+                  "type": "string"
+                },
+                "from_addr": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "mailbox": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "unread": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "subject",
+                "from_addr",
+                "date",
+                "mailbox",
+                "unread"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "ok": {
+            "const": true
+          },
+          "plan_id": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "plan_id",
+          "count",
+          "expires_at",
+          "summary",
+          "actions",
+          "messages"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  }
+}

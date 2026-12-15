@@ -14,4 +14,6 @@ Values are medians of three runs with Python 3.14.3, MCP SDK 2.3.0 and Rust 1.10
 
 The timed portion excludes process startup, client comparison, model inference and additional benchmark probes. Results depend on hardware, message size and local attachment availability. The comparison covers locally available metadata and sampled bodies. Remote downloads and binary attachment contents were outside the test.
 
-[Reproduce the test](bulk-reads.md#benchmark) with [the benchmark client](../tools/benchmark_bulk.py). The earlier bulk revision was [6d0579c](https://github.com/Funyday-k/apple-mail-mcp/commit/6d0579c26029f3c84a8793603971451784801403).
+[Run the same workload](bulk-reads.md#benchmark) with the [benchmark client](../tools/benchmark_bulk.py).
+It compares the two servers in the same installation. The published numbers above
+refer to the original measurements and can differ from a new run.

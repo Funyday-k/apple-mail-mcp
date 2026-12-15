@@ -125,7 +125,7 @@ def _schedule_for_mcp(
         if not get_application().dispatcher_installed():
             result["warning"] = (
                 "dispatcher launchd agent NOT installed — nothing will send. "
-                "Run: email-mcp dispatcher --install-launchd"
+                "Run: apple-mailbox-mcp dispatcher --install-launchd"
             )
     return result
 
@@ -230,7 +230,7 @@ def main(argv: list[str] | None = None) -> int:
         help="Send a test email to TO via the real delivery path and print the "
              "result. Subject/body are canned unless --subject/--body given.",
     )
-    parser.add_argument("--subject", default="email-mcp send self-test")
+    parser.add_argument("--subject", default="apple-mailbox-mcp send self-test")
     parser.add_argument(
         "--body",
         default="This is a send_email self-test.\n\nSecond paragraph.",

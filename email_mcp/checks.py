@@ -233,7 +233,7 @@ def _plist_equivalent(installed: str, rendered: str) -> bool:
     that spell the same install differently (a byte-compare made P14's
     precondition unsatisfiable, found live 2026-08-03). Exempt exactly
     those two fields: the interpreter must be a live python that carries
-    this package (an `email-mcp` sibling, or this very interpreter by
+    this package (an `apple-mailbox-mcp` sibling, or this very interpreter by
     realpath); PATH is whatever shell installed it; the EMAIL_MCP_*
     block, and the log paths the render derives from it, are judged only
     by a seat that carries settings of its own — a bare shell has no say
@@ -254,7 +254,7 @@ def _plist_equivalent(installed: str, rendered: str) -> bool:
     interp = Path(pa[0])
     if not (interp.is_file() and os.access(interp, os.X_OK)):
         return False
-    if not ((interp.parent / "email-mcp").exists()
+    if not ((interp.parent / "apple-mailbox-mcp").exists()
             or os.path.realpath(interp) == os.path.realpath(sys.executable)):
         return False
     env_a = a.pop("EnvironmentVariables", None) or {}

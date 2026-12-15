@@ -21,6 +21,8 @@ On Intel or earlier macOS, install stable Rust and Xcode Command Line Tools. Rep
 python -m pip install https://github.com/Funyday-k/apple-mail-mcp/releases/download/v2.0.0/apple_mailbox_mcp-2.0.0.tar.gz
 ```
 
+To install the current development branch, run `python -m pip install .` from a checkout with the source build tools above. It installs only `apple-mailbox-mcp`. Update existing client commands to point to this executable. The published v2.0.0 assets retain their original entry points.
+
 ## Connect your MCP client
 
 Give the app launching the server Full Disk Access in **System Settings → Privacy & Security**, then restart it. Mail content returned to your MCP client is subject to that client's data policy.

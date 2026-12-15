@@ -8,7 +8,7 @@ exit-code fold for every destructive verb — the preview it prints is
 render() of the SAME list execute() consumes, so it cannot lie.
 
 These functions print by design: they are CLI verbs (dispatched by the
-`email-mcp` entry point), never the MCP wire.
+`apple-mailbox-mcp` entry point), never the MCP wire.
 """
 from __future__ import annotations
 
@@ -283,7 +283,7 @@ def _exchange_enable(name: str, from_addr: str,
         # Not fatal: the identity is still written WITHOUT the lane, so
         # setup finishes and the retry command is the whole remedy.
         print(f"sign-in did not complete ({e})")
-        print(f"  enable later with: email-mcp setup   (or: python -m "
+        print(f"  enable later with: apple-mailbox-mcp setup   (or: python -m "
               f"email_mcp.graph --login {name})")
         return False
     print("drafts + lid-closed scheduling enabled.")
@@ -347,7 +347,7 @@ def _agent_rows() -> list[plan.Row]:
     with a safe-looking "N" is a question the first user answers wrong
     and never benefits from (2026-08-04). Already-installed agents are
     kept silently — setup re-renders drift via the checks registry, and
-    removal belongs to `email-mcp uninstall`."""
+    removal belongs to `apple-mailbox-mcp uninstall`."""
     from . import dispatcher, fts
 
     rows: list[plan.Row] = []
@@ -510,7 +510,7 @@ def _fts_agent_aftercare() -> None:
               "(takes a few seconds)...")
         verdict = _verify_fts_agent()
         if verdict is None:
-            print("could not verify from here — `email-mcp doctor` will "
+            print("could not verify from here — `apple-mailbox-mcp doctor` will "
                   "flag it if it misbehaves.")
             return
         if verdict:
@@ -528,7 +528,7 @@ def _fts_agent_aftercare() -> None:
         if cause == "unknown":
             print("the refresh died; its log has the details:")
             print(f"  {log}")
-            print("the agent stays installed — `email-mcp doctor` keeps "
+            print("the agent stays installed — `apple-mailbox-mcp doctor` keeps "
                   "flagging it until the cause is fixed.")
             return
         attempt += 1
@@ -549,7 +549,7 @@ def _fts_agent_aftercare() -> None:
         _open_in_macos(_FDA_PANE)
         ans = input("press Enter here once granted, and I re-check "
                     "(or type 'skip' to remove the nightly refresh — "
-                    "re-add it any time with `email-mcp setup`): ")
+                    "re-add it any time with `apple-mailbox-mcp setup`): ")
         if ans.strip().lower() in {"s", "skip"}:
             print(fts.uninstall_launchd())
             return
@@ -641,11 +641,11 @@ def setup(*, yes: bool = False) -> int:
     ready = _smoke()
     if code == 0 and ready:
         print("\nSetup complete — Email MCP is ready.")
-        print("Check it anytime with: email-mcp status")
+        print("Check it anytime with: apple-mailbox-mcp status")
     else:
         print("\nSetup finished, but Email MCP still needs attention.")
         print("  1) Follow the FAIL fixes above.")
-        print("  2) Run `email-mcp doctor --fix` for automatic repairs "
+        print("  2) Run `apple-mailbox-mcp doctor --fix` for automatic repairs "
               "where offered.")
-        print("  3) Run `email-mcp status` to confirm recovery.")
+        print("  3) Run `apple-mailbox-mcp status` to confirm recovery.")
     return code

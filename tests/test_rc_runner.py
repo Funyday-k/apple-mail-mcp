@@ -1,4 +1,4 @@
-"""tools/rc_runner.py — the v1.0-rc runner core (W3 R1).
+"""tools/rc_runner.py — the release checks.
 
 The scaffold's two hard promises are what these tests exist to hold down:
 
@@ -141,7 +141,7 @@ def test_dry_run_is_the_default_and_execute_is_the_only_opt_in(tmp_path, estate)
 
     def body(ctx):
         ran.append(ctx.dry_run)
-        result = ctx.sh(["email-mcp", "--version"])
+        result = ctx.sh(["apple-mailbox-mcp", "--version"])
         ctx.require(result.dry, "a dry run must not really spawn")
 
     sink = io.StringIO()
@@ -154,7 +154,7 @@ def test_dry_run_is_the_default_and_execute_is_the_only_opt_in(tmp_path, estate)
     assert code == runner.EXIT_OK
     assert ran == [True], "the phase body must see dry_run=True by default"
     assert "DRY RUN" in sink.getvalue()
-    assert "would run `email-mcp --version`" in sink.getvalue()
+    assert "would run `apple-mailbox-mcp --version`" in sink.getvalue()
 
 
 def test_execute_and_dry_run_are_mutually_exclusive(tmp_path, estate, capsys):
@@ -583,15 +583,15 @@ def test_report_is_written_live_and_marks_manual_steps_unchecked(tmp_path, estat
                              manual=True))
     report = tmp_path / "rc-report.md"
     runner.main(_live_args(tmp_path) + ["--keep-going"], plan=plan,
-                implementations={"P01": lambda ctx: ctx.note("wheel 0.11.0")},
+                implementations={"P01": lambda ctx: ctx.note("wheel 2.0.0")},
                 sentinel=runner.Sentinel(estate, probe=_agents()),
                 sink=io.StringIO())
 
     text = report.read_text()
-    assert text.startswith("# v1.0-rc report")
+    assert text.startswith("# Apple Mail MCP release report")
     assert "P01 · wheel install · sandbox — PASS" in text
     assert "- [x] installs" in text
-    assert "wheel 0.11.0" in text
+    assert "wheel 2.0.0" in text
     assert "[MANUAL] — **MANUAL — PENDING**" in text
     assert "- [ ] delivers" in text, "a pending manual step stays unchecked"
 
@@ -599,7 +599,7 @@ def test_report_is_written_live_and_marks_manual_steps_unchecked(tmp_path, estat
                 implementations={"P01": lambda ctx: None},
                 sentinel=runner.Sentinel(estate, probe=_agents()),
                 sink=io.StringIO())
-    assert report.read_text().count("# v1.0-rc report") == 1, \
+    assert report.read_text().count("# Apple Mail MCP release report") == 1, \
         "a second pass appends to the day's report"
 
 
@@ -630,17 +630,12 @@ def test_the_shipped_plan_is_the_nineteen_phases_of_the_w3_document():
     assert all(s.lane in (runner.SANDBOX, runner.PROD, runner.BOTH)
                for s in runner.PLAN)
     assert all(s.acceptance for s in runner.PLAN)
-    # R2 attached bodies stage by stage; S4 (failure matrix, v0.9
-    # upgrade, uninstall+purge, the once-ever walk) closed the set —
-    # every planned phase now has a body.
     assert set(runner.IMPLEMENTATIONS) == {s.id for s in runner.PLAN}
 
 
 def test_the_runner_and_the_plan_document_agree():
-    """docs/w3-rc-plan.md is the plan of record. The registry is a
-    mirror of it, and a mirror that drifts is worse than no mirror —
-    an operator reading the doc would be told the wrong lane."""
-    doc = _RUNNER_PATH.parent.parent / "docs" / "w3-rc-plan.md"
+    """Check the operator guide against the runner's phase registry."""
+    doc = _RUNNER_PATH.parent.parent / "docs" / "release-checks.md"
     rows = re.findall(r"^\| \*\*(P\d\d)\*\* \| ([^|]+) \| ([^|]+) \| ([^|]+) \|",
                       doc.read_text(encoding="utf-8"), flags=re.M)
     assert len(rows) == 19, "the phase table must list every phase once"
@@ -730,7 +725,7 @@ def test_command_fence_stops_at_a_path_boundary(tmp_path, estate):
         ctx.sh(["cat", str(estate)])
     with pytest.raises(runner.UnsafeAction):
         ctx.sh(["cat", f"{estate}/identities.toml"])
-    sibling = f"{estate}-rc/sandbox-home/venv/bin/email-mcp"
+    sibling = f"{estate}-rc/sandbox-home/venv/bin/apple-mailbox-mcp"
     assert ctx.sh([sibling, "version"]).dry, \
         "a sibling spelled <root>-rc is not the estate"
 
@@ -767,8 +762,8 @@ def test_s1_dry_run_plans_every_sandbox_core_command(tmp_path, estate):
                          ("P05", "wire-level search/read")):
         assert f"{phase} · {title}" in text and "dry-run" in text
     for intent in ("-m venv", "wheel --no-deps",
-                   "bin/email-mcp version", "bin/email-mcp setup",
-                   "bin/email-mcp doctor", "bin/email-mcp --doctor",
+                   "bin/apple-mailbox-mcp version", "bin/apple-mailbox-mcp setup",
+                   "bin/apple-mailbox-mcp doctor", "bin/apple-mailbox-mcp --doctor",
                    "fts --build --limit 200", "fts --status --json",
                    "rc-p04-probe.py", "rc-p05-client.py"):
         assert intent in text, f"the dry run never planned: {intent}"
@@ -780,8 +775,8 @@ def test_s1_dry_run_plans_every_sandbox_core_command(tmp_path, estate):
 # -- P01 ---------------------------------------------------------------- #
 
 
-def _p01_spawn(ctx, *, wheel="email_mcp-0.11.0-py3-none-any.whl",
-               reported="0.11.0\n"):
+def _p01_spawn(ctx, *, wheel="apple_mailbox_mcp-2.0.0-cp311-abi3-macosx_26_0_arm64.whl",
+               reported="2.0.0\n"):
     dist = ctx.sandbox_home / "dist"
 
     def build(call):
@@ -794,7 +789,7 @@ def _p01_spawn(ctx, *, wheel="email_mcp-0.11.0-py3-none-any.whl",
         (lambda a: "wheel" in a and "--no-deps" in a, build),
         (lambda a: a[0].endswith("pip") and a[1] == "install",
          lambda c: _Proc(0)),
-        (lambda a: a[0].endswith("email-mcp") and a[1:] == ["version"],
+        (lambda a: a[0].endswith("apple-mailbox-mcp") and a[1:] == ["version"],
          lambda c: _Proc(0, reported)),
     )
 
@@ -805,7 +800,7 @@ def test_p01_passes_when_the_wheel_answers_with_its_own_version(
     monkeypatch.setattr(runner, "_spawn", _p01_spawn(ctx))
     result = run_phase("P01", ctx)
     assert result.status == runner.PASS, result.detail
-    assert any("email_mcp-0.11.0" in d for d in result.detail)
+    assert any("apple_mailbox_mcp-2.0.0" in d for d in result.detail)
 
 
 def test_p01_fails_when_the_reported_version_is_not_the_wheels(
@@ -816,7 +811,7 @@ def test_p01_fails_when_the_reported_version_is_not_the_wheels(
     monkeypatch.setattr(runner, "_spawn", _p01_spawn(ctx, reported="9.9.9\n"))
     result = run_phase("P01", ctx)
     assert result.status == runner.FAIL
-    assert any("'9.9.9'" in d and "'0.11.0'" in d for d in result.detail)
+    assert any("'9.9.9'" in d and "'2.0.0'" in d for d in result.detail)
 
 
 # -- P02 ---------------------------------------------------------------- #
@@ -824,7 +819,7 @@ def test_p01_fails_when_the_reported_version_is_not_the_wheels(
 
 def _p02_spawn(ctx, *, ident_mode=0o600, secret=False, fts_db=False,
                command=None):
-    """Scripted `email-mcp setup`: the side effect builds the tree the
+    """Scripted `apple-mailbox-mcp setup`: the side effect builds the tree the
     wizard would leave, parameterised so each acceptance clause has a
     violation to catch."""
     def setup(call):
@@ -868,7 +863,7 @@ def _p02_spawn(ctx, *, ident_mode=0o600, secret=False, fts_db=False,
             "\nsmoke test (doctor):\n  ok  mail_store: 42 messages\n"))
 
     return ScriptedSpawn(
-        (lambda a: a[0].endswith("email-mcp") and a[1:] == ["setup"], setup),
+        (lambda a: a[0].endswith("apple-mailbox-mcp") and a[1:] == ["setup"], setup),
     )
 
 
@@ -1105,7 +1100,7 @@ def _p05_spawn(report):
     # report, so an argv regression must surface as an unscripted spawn.
     return ScriptedSpawn(
         (lambda a: a[-2].endswith("rc-p05-client.py")
-         and a[-1].endswith("bin/email-mcp"),
+         and a[-1].endswith("bin/apple-mailbox-mcp"),
          lambda c: _Proc(0, report)),
     )
 
@@ -1744,7 +1739,7 @@ def test_s3_dry_run_plans_the_whole_prod_story(tmp_path, estate):
                    "rc-p08-status.py",
                    "p08-cancel: tools/call cancel_scheduled",
                    "p09-schedule: tools/call schedule_email",
-                   "bin/email-mcp doctor", "bin/email-mcp --doctor",
+                   "bin/apple-mailbox-mcp doctor", "bin/apple-mailbox-mcp --doctor",
                    "launchctl bootout gui/", "launchctl bootstrap gui/",
                    "launchctl print gui/",
                    "p19-draft: tools/call create_draft",
@@ -2095,7 +2090,7 @@ def test_p17_rebootstraps_the_existing_plists_and_sees_the_tick(
                                          "bootout", "bootstrap", "print"], \
         "bootout then bootstrap per agent, then the tick watch"
     # The EXISTING plists, not a re-render: bootstrap names the files on
-    # disk, and the legacy v0.9 label is never touched.
+    # disk, and the legacy migration label is never touched.
     boots = [a[-1] for a in launchctl if a[1] == "bootstrap"]
     assert boots == [str(agents / "com.email-mcp.dispatcher.plist"),
                      str(agents / "com.email-mcp.fts.plist")]
@@ -2306,8 +2301,8 @@ def test_p19_needs_no_lane_less_identity_on_the_real_estate(
 def test_s4_dry_run_plans_the_failure_and_lifecycle_story(tmp_path, estate):
     """A bare P13,P15,P16,P18 selection must print every planned effect
     and spawn nothing (the autouse fence would raise): the kill fuses,
-    the FM tool sessions, the chmod + doctor --fix pair, the v0.9
-    worktree walk, both uninstall invocations — with P18 PENDING, never
+    the FM tool sessions, the chmod + doctor --fix pair, the state
+    migration, both uninstall invocations — with P18 PENDING, never
     invented."""
     sink = io.StringIO()
     code = runner.main(
@@ -2318,7 +2313,7 @@ def test_s4_dry_run_plans_the_failure_and_lifecycle_story(tmp_path, estate):
 
     assert code == runner.EXIT_OK
     for phase, title in (("P13", "failure matrix FM1-FM10"),
-                         ("P15", "upgrade from v0.9"),
+                         ("P15", "state migration"),
                          ("P16", "uninstall + purge"),
                          ("P18", "fresh macOS user account walk")):
         assert f"{phase} · {title}" in text
@@ -2335,8 +2330,7 @@ def test_s4_dry_run_plans_the_failure_and_lifecycle_story(tmp_path, estate):
                    "p13-fm3: tools/call schedule_email",
                    f"launchctl print gui/{os.getuid()}/"
                    f"{runner._LEGACY_LABEL}",
-                   "worktree add --detach", runner._V09_REF,
-                   "rc-p15-v09-schedule.py", "email-mcp update",
+                   "rc-migration-home", "20260101T000000Z-012345abcdef.json", "apple-mailbox-mcp update",
                    "-m email_mcp.dispatcher",
                    "uninstall --yes", "uninstall --purge --yes",
                    "rc-sandbox.token.json"):
@@ -2718,87 +2712,59 @@ def test_p13_fails_when_the_fuse_misses_the_build(
 # -- P15 ---------------------------------------------------------------- #
 
 
-def _p15_spawn(ctx, *, version="0.9.0", update_rc=0, legacy_loaded=False):
-    """Scripted v0.9 upgrade: the pre-gate reads the legacy label in
-    the real domain (loaded only when a test says so), the generator
-    writes the old-shape spool entry under the v0.9 home (asserting it
-    ran with the worktree on PYTHONPATH), update stamps meta, doctor
-    --fix retires the legacy plist and tightens v0.9's 0755 spool
-    subdirs, the dispatcher delivers the frozen entry."""
-    v09home = ctx.sandbox_home / "rc-v09-home"
-    v09root = v09home / ".email-mcp"
-    worktree = ctx.sandbox_home / "rc-v09-src"
-    store = v09home / "rc-outbox" / "delivered.mbox"
-
-    def generate(call):
-        assert call["env"]["HOME"] == str(v09home), \
-            "the v0.9 generator must run against the v0.9 home"
-        assert call["env"]["PYTHONPATH"] == str(worktree), \
-            "the generator must import the worktree's bytes"
-        pending = v09root / "spool" / "pending"
-        pending.mkdir(parents=True, exist_ok=True)
-        os.chmod(pending, 0o755)          # v0.9's umask-mode subdirs
-        (pending / "v09-1.json").write_text(json.dumps(
-            {"id": "v09-1", "status": "pending",
-             "send_at": call["argv"][-1], "message_id": "<rc-p15@rc>",
-             "subject": call["argv"][-2]}))
-        (pending / "v09-1.eml").write_text("Message-ID: <rc-p15@rc>\n\nx")
-        return _Proc(0, json.dumps({"version": version, "id": "v09-1",
-                                    "message_id": "<rc-p15@rc>"}))
+def _p15_spawn(ctx, *, update_rc=0, legacy_loaded=False, wrong_id=False):
+    home = ctx.sandbox_home / "rc-migration-home"
+    root = home / ".email-mcp"
+    store = home / "rc-outbox" / "delivered.mbox"
 
     def update(call):
+        from email_mcp.spool import _read_manifest
+        pending = root / "spool" / "pending"
+        entry = _read_manifest(pending / "20260101T000000Z-012345abcdef.json")
+        assert entry.identity == "main" and entry.executor == "launchd"
+        assert entry.message_id in (pending / "20260101T000000Z-012345abcdef.eml").read_text()
+        assert pending.stat().st_mode & 0o777 == 0o755
         assert call["stdin"] == "update\n", \
             "update must be fed its typed confirmation"
         if update_rc:
             return _Proc(update_rc, "", "migration exploded")
-        v09root.mkdir(parents=True, exist_ok=True)
-        (v09root / "meta.json").write_text('{"state_version": 1}')
+        root.mkdir(parents=True, exist_ok=True)
+        (root / "meta.json").write_text('{"state_version": 1}')
         return _Proc(0, "migrated\n")
 
     def fix(call):
         assert call["stdin"] == "doctor_fix\n"
-        (v09home / "Library" / "LaunchAgents"
+        (home / "Library" / "LaunchAgents"
          / "com.paris.email-mcp-dispatcher.plist").unlink(missing_ok=True)
-        os.chmod(v09root / "spool" / "pending", 0o700)
+        os.chmod(root / "spool" / "pending", 0o700)
         return _Proc(0, "fixed\n")
 
     def dispatch(call):
-        assert call["env"]["HOME"] == str(v09home)
-        assert call["env"].get("PYTHONPATH") != str(worktree), \
-            "the CURRENT wheel must deliver, not the v0.9 bytes"
-        pending = v09root / "spool" / "pending"
-        sent = v09root / "spool" / "sent"
+        assert call["env"]["HOME"] == str(home)
+        assert not call["env"].get("PYTHONPATH")
+        pending = root / "spool" / "pending"
+        sent = root / "spool" / "sent"
         sent.mkdir(parents=True, exist_ok=True)
-        entry = json.loads((pending / "v09-1.json").read_text())
+        entry = json.loads((pending / "20260101T000000Z-012345abcdef.json").read_text())
         entry["status"] = "sent"
-        (sent / "v09-1.json").write_text(json.dumps(entry))
-        (pending / "v09-1.json").unlink()
+        (sent / "20260101T000000Z-012345abcdef.json").write_text(json.dumps(entry))
+        (pending / "20260101T000000Z-012345abcdef.json").unlink()
         store.parent.mkdir(parents=True, exist_ok=True)
         with store.open("a") as fh:
-            fh.write("Message-ID: <rc-p15@rc>\n\nx\n")
+            fh.write("wrong" if wrong_id else "Message-ID: <rc-p15@rc>\n\nx\n")
         return _Proc(0, "{}")
 
     return ScriptedSpawn(
         (lambda a: a[:2] == ["launchctl", "print"],
          lambda c: _Proc(0, "state = running\n") if legacy_loaded
          else _Proc(113, "", "Could not find service")),
-        (lambda a: a[:3] == ["git", "cat-file", "-e"],
-         lambda c: _Proc(0)),
-        (lambda a: a[:3] == ["git", "worktree", "remove"],
-         lambda c: _Proc(0)),
-        (lambda a: a[:3] == ["git", "worktree", "prune"],
-         lambda c: _Proc(0)),
-        (lambda a: a[:3] == ["git", "worktree", "add"],
-         lambda c: _Proc(0)),
-        (lambda a: len(a) > 1 and a[1].endswith("rc-p15-v09-schedule.py"),
-         generate),
         (lambda a: a[-1] == "update", update),
         (lambda a: a[-2:] == ["doctor", "--fix"], fix),
         (lambda a: a[1:] == ["-m", "email_mcp.dispatcher"], dispatch),
     )
 
 
-def test_p15_lets_the_v09_bytes_write_and_the_wheel_migrate(
+def test_p15_migrates_local_fixture_without_git(
         tmp_path, estate, monkeypatch):
     ctx = make_ctx(tmp_path, estate, dry_run=False)
     ctx.repo_root = _REPO
@@ -2807,10 +2773,7 @@ def test_p15_lets_the_v09_bytes_write_and_the_wheel_migrate(
     result = run_phase("P15", ctx)
     assert result.status == runner.PASS, result.detail
 
-    # the worktree pinned the exact v0.9 ref, and no launchd was touched
-    add = next(c["argv"] for c in spawn.calls
-               if c["argv"][:3] == ["git", "worktree", "add"])
-    assert add[-1] == runner._V09_REF and "--detach" in add
+    assert all(c["argv"][0] != "git" for c in spawn.calls)
     launchctl = [c["argv"] for c in spawn.calls
                  if c["argv"][0] == "launchctl"]
     assert launchctl == [["launchctl", "print",
@@ -2818,56 +2781,42 @@ def test_p15_lets_the_v09_bytes_write_and_the_wheel_migrate(
         "P15 may only READ the shared label space — the pre-gate — " \
         "never load or unload it"
 
-    # the v0.9 config the body wrote: pipe transport, self-only
-    v09root = ctx.sandbox_home / "rc-v09-home" / ".email-mcp"
-    ident = (v09root / "identities.toml").read_text()
+    # The migration fixture uses a local pipe and a single allowed address.
+    root = ctx.sandbox_home / "rc-migration-home" / ".email-mcp"
+    ident = (root / "identities.toml").read_text()
     assert 'driver = "pipe"' in ident and _SB_ADDR in ident
     # the legacy plist is gone and the frozen entry delivered
-    assert not (ctx.sandbox_home / "rc-v09-home" / "Library"
+    assert not (ctx.sandbox_home / "rc-migration-home" / "Library"
                 / "LaunchAgents"
                 / "com.paris.email-mcp-dispatcher.plist").exists()
-    assert (v09root / "spool" / "sent" / "v09-1.json").exists()
-    assert any("__version__ 0.9.0" in d for d in result.detail)
+    assert (root / "spool" / "sent" / "20260101T000000Z-012345abcdef.json").exists()
+    assert any("verified local delivery" in d for d in result.detail)
 
 
-def test_p15_fails_when_the_current_bytes_answer(
-        tmp_path, estate, monkeypatch):
-    """The 'not a fixture' rule has teeth: a generator that ran the
-    installed package instead of the worktree fakes the whole upgrade."""
+def test_p15_rejects_mismatched_delivery(tmp_path, estate, monkeypatch):
     ctx = make_ctx(tmp_path, estate, dry_run=False)
     ctx.repo_root = _REPO
-    monkeypatch.setattr(runner, "_spawn",
-                        _p15_spawn(ctx, version="0.11.0"))
+    monkeypatch.setattr(runner, "_spawn", _p15_spawn(ctx, wrong_id=True))
     result = run_phase("P15", ctx)
     assert result.status == runner.FAIL
-    assert any("old code did not write the state" in d
-               for d in result.detail), result.detail
+    assert any("original Message-ID" in d for d in result.detail)
 
 
-def test_p15_unregisters_the_worktree_even_when_the_upgrade_fails(
-        tmp_path, estate, monkeypatch):
-    """A stale worktree registration would refuse the next pass's add —
-    the finally must remove it on the failure path too."""
+def test_p15_stops_before_repair_and_delivery_on_failure(tmp_path, estate, monkeypatch):
     ctx = make_ctx(tmp_path, estate, dry_run=False)
     ctx.repo_root = _REPO
     spawn = _p15_spawn(ctx, update_rc=1)
     monkeypatch.setattr(runner, "_spawn", spawn)
     result = run_phase("P15", ctx)
     assert result.status == runner.FAIL
-    assert any("`email-mcp update` exited 1" in d for d in result.detail)
-    git_removes = [i for i, c in enumerate(spawn.calls)
-                   if c["argv"][:3] == ["git", "worktree", "remove"]]
-    update_at = next(i for i, c in enumerate(spawn.calls)
-                     if c["argv"][-1] == "update")
-    assert git_removes and git_removes[-1] > update_at, \
-        "the worktree must be removed after the failing step"
+    assert spawn.calls[-1]["argv"][-1] == "update"
 
 
 def test_p15_refuses_while_the_legacy_label_is_loaded(
         tmp_path, estate, monkeypatch):
     """doctor --fix's legacy_launchd repair boots the legacy label out
     of the REAL per-user domain — launchd ignores the fake HOME — so a
-    loaded label is an operator's live pre-v0.8 agent. The gate must
+    loaded label is an operator's live dispatcher agent. The gate must
     stop the phase before any other effect (P16's shape: refuse before
     the verb, don't witness the damage after), which makes the passing
     run's residual bootout provably a no-op."""
@@ -3148,7 +3097,7 @@ def test_p01_force_reinstalls_the_wheel_it_just_built(tmp_path, estate,
     # named after the test itself and contains "install".
     installs = [i for i in ctx.intents if "/pip install" in i]
     assert installs, "P01 must install the wheel"
-    assert all("--force-reinstall" in i for i in installs), installs
+    assert all("--force-reinstall" in i and "--no-deps" not in i for i in installs), installs
 
 
 def test_p04_prod_fails_when_a_missing_doc_has_a_local_body(tmp_path, estate,

@@ -1,4 +1,4 @@
-"""Checks registry suite (email_mcp.checks) — v0.11-clean S3.
+"""Checks registry suite (email_mcp.checks).
 
 One registry behind doctor, --fix, setup and update: read-only probes,
 findings mapped to plan.py actions, the StateWriter gate for repairs,

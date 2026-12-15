@@ -1,4 +1,4 @@
-"""CLI dispatch suite (email_mcp.cli) — v0.11-clean S4.
+"""CLI dispatch suite (email_mcp.cli).
 
 Dispatch and nothing else: bare invocation serves wire-silent, dash argv
 forwards verbatim to the legacy server flags, every verb gates on the
@@ -59,7 +59,7 @@ def _clean_env(home: Path) -> dict:
 
 
 def test_bare_invocation_serves_wire_silent(tmp_path):
-    """THE S4 acceptance: `email-mcp` with empty stdin IS the MCP server —
+    """THE S4 acceptance: `apple-mailbox-mcp` with empty stdin IS the MCP server —
     it exits clean and writes not one byte to stdout (the wire)."""
     proc = subprocess.run(
         [sys.executable, "-m", "email_mcp.cli"],
@@ -90,7 +90,7 @@ def test_top_level_help_is_for_people_not_legacy_server_flags(
     assert cli.main(["--help"]) == 0
     assert cli.main(["help"]) == 0
     out = capsys.readouterr().out
-    assert out.count("apple-mailbox-mcp") == 4
+    assert out.count("usage: apple-mailbox-mcp") == 2
     assert "status" in out and "setup" in out and "doctor" in out
     assert "--send-test" not in out
 
@@ -187,7 +187,7 @@ def test_doctor_renders_findings_and_the_fix_hint(home, report, capsys):
     assert cli.main(["doctor"]) == 1
     out = capsys.readouterr().out
     assert "FAIL meta_version" in out
-    assert "run `email-mcp doctor --fix` to repair." in out
+    assert "run `apple-mailbox-mcp doctor --fix` to repair." in out
 
 
 def test_doctor_red_environment_check_renders_its_fix(home, report, capsys):
@@ -296,7 +296,7 @@ def test_packaging_single_sources_the_version():
     assert py["project"]["dynamic"] == ["version"]
     assert py["tool"]["setuptools"]["dynamic"]["version"] == \
         {"attr": "email_mcp.__version__"}
-    assert py["project"]["scripts"]["email-mcp"] == "email_mcp.cli:main"
+    assert py["project"]["scripts"] == {"apple-mailbox-mcp": "email_mcp.cli:main"}
     assert py["project"]["requires-python"] == ">=3.11"
     assert py["project"]["dependencies"] == [
         "certifi>=2024.2.2",   # the TLS trust store where the interpreter ships none (email_mcp.tls)

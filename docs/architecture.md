@@ -47,7 +47,7 @@ Dependencies point inward:
    constructs the production application from all concrete adapters.
 5. `email_mcp.mcp_api` and `email_mcp.server` are inbound adapters. They
    translate MCP or command-line calls into application use cases and retain
-   the frozen v1 wire envelope.
+   the [standard response format](protocol.md).
 
 These rules are executable. `tests/test_architecture.py` parses imports,
 starts the application without loading a concrete integration, and exercises

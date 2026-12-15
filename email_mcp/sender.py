@@ -307,7 +307,7 @@ def create_draft(
         raise SendError(
             f"create_draft is not available for identity [{ident.name}]: "
             f'drafts require drafts = "graph" and a [{ident.name}.graph] '
-            f"block in {config.identities_file()}. Run `email-mcp setup` "
+            f"block in {config.identities_file()}. Run `apple-mailbox-mcp setup` "
             "(one browser sign-in) to enable it, or compose the text and "
             "paste it yourself — see docs/reference.md, 'Drafts'.",
             code=codes.DRAFT_UNSUPPORTED,

@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
-"""Graph deferred-send feasibility probe (v0.8 M2 gate G0).
+"""Graph deferred-send probe.
 
-Answers ONE question against a real tenant: can a delegated Graph token
-create a draft from raw MIME and attach PidTagDeferredSendTime
-(singleValueExtendedProperties id "SystemTime 0x3FEF")?  YES means the
-v0.8 Graph executor (email_mcp/graph.py) is buildable; NO means S7
-closes as documentation.  See docs/graph-probe.md.
+Check whether a delegated token can create a MIME draft and persist the
+deferred-send property. See docs/graph-probe.md for delivery verification.
 
 Deliberately self-contained: stdlib only, zero imports from email_mcp,
 so it can be copied to any machine and run against any tenant.

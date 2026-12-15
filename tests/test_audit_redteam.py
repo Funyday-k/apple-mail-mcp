@@ -1,4 +1,4 @@
-"""v0.10 S3 red team — the binding failure matrix (F1-F12) plus the
+"""Audit failure tests cover the failure matrix (F1-F12) plus the
 adversarial hunts beyond it, run against the REAL state resolver/adoption.
 
 This module shadows conftest's ``audit_dir_guard`` on purpose: the conftest
@@ -694,9 +694,8 @@ def test_megabyte_single_fields_stay_capped(audit_dir_guard):
 
 
 def test_symlinked_audit_leaf_refused(tmp_path, audit_dir_guard):
-    """v0.11 policy: the managed tree is real directories — a symlinked
-    leaf refuses, the event drops, and the link target is never written
-    (the v0.10 follow-the-link behaviour is deliberately gone)."""
+    """The managed tree is real directories — a symlinked
+    leaf refuses, the event drops, and the link target is never written."""
     target = tmp_path / "real-ledger"
     target.mkdir()
     state.State.resolve().adopt()          # root + marker, no leaves yet
@@ -727,7 +726,7 @@ def test_concurrent_query_while_appending(audit_dir_guard):
     that crosses a page boundary half-way (macOS serializes the two), and
     the reader counts that fragment as skipped, never as an event. Hence
     at most one skipped line per poll, no complete line ever corrupt, and
-    nothing skipped once the writer is done (the v1.8.3 release run saw
+    nothing skipped once the writer is done (a Linux run saw
     skipped_lines == 1 once on ubuntu; 2 of 40 runs in a Linux container
     reproduce it)."""
     ctx = multiprocessing.get_context("spawn")

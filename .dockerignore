@@ -1,0 +1,16 @@
+**
+!pyproject.toml
+!setup.cfg
+!README.md
+!LICENSE
+!MANIFEST.in
+!llms-install.md
+!email_mcp/**/*.py
+!rust/Cargo.toml
+!rust/Cargo.lock
+!rust/src/**/*.rs
+!docs/*.md
+!tools/*.py
+**/__pycache__/
+**/*.so
+**/*.pyc

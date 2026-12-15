@@ -1,4 +1,4 @@
-"""Lifecycle verbs suite (email_mcp.lifecycle) — v0.11-clean S3.
+"""Lifecycle verbs suite (email_mcp.lifecycle).
 
 setup / update / uninstall / doctor --fix as thin content over the plan
 and checks primitives; confirm_and_run's typed confirmation, --yes,
@@ -480,7 +480,7 @@ def test_setup_yes_adopts_stamps_and_prints_config(home, smoke, monkeypatch,
     assert '"apple-mail"' in out and "email_mcp.server" in out
     assert "42 messages" in out  # the smoke test rendered
     assert "Setup complete" in out
-    assert "email-mcp status" in out
+    assert "apple-mailbox-mcp status" in out
 
 
 def test_setup_not_ready_ends_with_a_guided_recovery_handoff(
@@ -507,8 +507,8 @@ def test_setup_not_ready_ends_with_a_guided_recovery_handoff(
     out = capsys.readouterr().out
     assert "Setup finished, but Email MCP still needs attention" in out
     assert "grant Full Disk Access" in out
-    assert "email-mcp doctor --fix" in out
-    assert "email-mcp status" in out
+    assert "apple-mailbox-mcp doctor --fix" in out
+    assert "apple-mailbox-mcp status" in out
 
 
 def test_setup_interactive_smtp_identity_never_stores_the_secret(

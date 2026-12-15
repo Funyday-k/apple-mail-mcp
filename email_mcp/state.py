@@ -19,7 +19,7 @@ and token caches. Leaves are created on demand by StateWriter accessors
 and independently: a broken audit leaf refuses audit writes without
 touching the spool (contract §6 — an unwritable ledger never blocks mail).
 
-The five v0.10 per-directory overrides (EMAIL_MCP_SPOOL_DIR /
+The five retired per-directory overrides (EMAIL_MCP_SPOOL_DIR /
 PLANS_DIR / GRAPH_DIR / FTS_DIR / AUDIT_DIR) are retired: when set,
 resolution refuses with a migration message — rejected, never silently
 ignored.
@@ -222,8 +222,7 @@ class State:
         the root; a missing or unwritable parent; an unlistable existing
         root; an explicit override naming a non-empty directory without
         the marker. The default root is exempt from the content check
-        only — adopting an unmarked ~/.email-mcp is the v0.10 upgrade
-        path.
+        only, so existing unmarked ~/.email-mcp directories can be adopted.
         """
         retired = [v for v in RETIRED_VARS if os.environ.get(v, "").strip()]
         if retired:

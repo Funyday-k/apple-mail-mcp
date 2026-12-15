@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import configparser
 import hashlib
 import sys
 import tarfile
@@ -15,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "email_mcp"
 PROJECT_NAME = "apple-mailbox-mcp"
-CONSOLE_SCRIPT = "email-mcp = email_mcp.cli:main"
+CONSOLE_SCRIPTS = {"apple-mailbox-mcp": "email_mcp.cli:main"}
 
 
 class VerificationError(RuntimeError):
@@ -79,8 +80,12 @@ def _check_metadata(metadata, version: str) -> None:
 def _check_wheel(wheel: Path, version: str) -> None:
     metadata, entry_points, names = _wheel_metadata(wheel)
     _check_metadata(metadata, version)
-    if CONSOLE_SCRIPT not in entry_points:
-        raise VerificationError(f"wheel is missing console script: {CONSOLE_SCRIPT}")
+    scripts = configparser.ConfigParser(interpolation=None)
+    scripts.optionxform = str
+    scripts.read_string(entry_points)
+    if (not scripts.has_section("console_scripts")
+            or dict(scripts.items("console_scripts")) != CONSOLE_SCRIPTS):
+        raise VerificationError(f"expected exactly these console scripts: {CONSOLE_SCRIPTS}")
 
     if not any(name.startswith("email_mcp/_mail_native.") and name.endswith(".so")
                for name in names):
@@ -111,6 +116,12 @@ def _check_sdist(sdist: Path, version: str) -> None:
             "MANIFEST.in",
             "docs/architecture.md",
             "docs/bulk-reads.md",
+            "docs/protocol.md",
+            "docs/release-checks.md",
+            "tools/benchmark_bulk.py",
+            "tools/rc_runner.py",
+            "tests/fixtures/setup_answers.json",
+            "tests/snapshots/wire_output_schemas.json",
             "rust/Cargo.toml",
             "rust/Cargo.lock",
 
@@ -164,10 +175,10 @@ def verify(directory: Path, tag: str | None = None) -> list[Path]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Verify email-mcp wheel and source release contents.",
+        description="Verify apple-mailbox-mcp wheel and source release contents.",
     )
     parser.add_argument("directory", type=Path, help="directory containing dist files")
-    parser.add_argument("--tag", help="optional Git tag, for example v1.3.0")
+    parser.add_argument("--tag", help="optional Git tag, for example v2.0.0")
     args = parser.parse_args(argv)
     try:
         artifacts = verify(args.directory, args.tag)

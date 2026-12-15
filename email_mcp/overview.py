@@ -69,22 +69,22 @@ def build(report: dict, findings: list[checks.Finding],
 
     next_steps: list[str] = []
     if any(row["repairable"] for row in finding_rows):
-        next_steps.append("email-mcp doctor --fix")
+        next_steps.append("apple-mailbox-mcp doctor --fix")
     for check in all_checks.values():
         if (not check.get("ok") and not check.get("advisory")
                 and check.get("fix")):
             next_steps.append(str(check["fix"]))
     if not scheduling.get("ok"):
-        next_steps.append("email-mcp dispatcher --status")
+        next_steps.append("apple-mailbox-mcp dispatcher --status")
     if failed_count:
         next_steps += [
-            "email-mcp dispatcher --status",
+            "apple-mailbox-mcp dispatcher --status",
             ("Fix the reported cause, then reschedule the message from your "
              "MCP client; keep the failed record until the replacement is "
              "confirmed."),
         ]
     if not ready and not next_steps:
-        next_steps.append("email-mcp doctor")
+        next_steps.append("apple-mailbox-mcp doctor")
 
     return {
         "version": __version__,
