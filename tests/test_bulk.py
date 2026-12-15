@@ -25,7 +25,7 @@ def test_projection_without_files_or_recipient_loop(local, monkeypatch):
         pytest.fail("Index lookup must not fetch a file or individual recipient list")
 
     monkeypatch.setattr(local, "_recipients_for", fail)
-    monkeypatch.setattr(bulk_index.Folder, "locate", fail)
+    monkeypatch.setattr(bulk_index.Folder, "scan", fail)
     queries = []
     local._conn.set_trace_callback(queries.append)
     rows = api.search_emails_bulk(*SCOPE, fields=["to", "cc", "flagged"])["results"]
@@ -39,7 +39,7 @@ def test_metadata_no_body_decode_and_coverage(local, monkeypatch):
     def fail(*_):
         pytest.fail("Metadata should not render bodies")
 
-    monkeypatch.setattr(bulk_index, "_parse_emlx", fail)
+    monkeypatch.setattr(bulk_index, "render", fail)
     found = api.mailbox_overview(*SCOPE, attachment_details=True)
     assert found["total"] == 3 and found["unread"] == 1
     assert found["coverage"] == {"full": 2, "missing": 1}
@@ -126,11 +126,18 @@ def test_cache_rollback_and_permissions(tmp_path):
 
 
 def test_body_cold_uses_single_parser(local, monkeypatch):
-    monkeypatch.setattr(bulk_index, "_read_emlx_bytes",
-                        lambda *_: pytest.fail("unexpected second MIME pass"))
+    calls = []
+    parse = bulk_index.native.parse_batch
+
+    def trace(*args):
+        calls.append(len(args[2]))
+        return parse(*args)
+
+    monkeypatch.setattr(bulk_index.native, "parse_batch", trace)
     rows = api.get_emails_bulk(*SCOPE, ["101"], view="full")
     assert rows["results"][0]["attachment_types"] == ["text/csv"]
     assert api.get_emails_bulk(*SCOPE, ["101"])["stats"] == {"hits": 1}
+    assert calls == [1]
 
 
 def test_partial_attachment_arrival_and_removal(local, mail_fixture):
@@ -158,8 +165,7 @@ def test_same_content_checkpoint_is_repeatable_and_old_ones_expire(tmp_path):
 
 
 def test_changes_do_not_parse_messages_or_mutate_mail(local, monkeypatch):
-    monkeypatch.setattr(bulk_index, "_read_emlx_bytes", lambda *_: pytest.fail("parsed MIME"))
-    monkeypatch.setattr(bulk_index, "_parse_emlx", lambda *_: pytest.fail("parsed MIME"))
+    monkeypatch.setattr(bulk_index.native, "parse_batch", lambda *_: pytest.fail("parsed MIME"))
     token = api.mailbox_changes(*SCOPE)["checkpoint"]
     assert api.mailbox_changes(*SCOPE, token)["modified"] == []
     with pytest.raises(sqlite3.OperationalError, match="readonly"):
@@ -194,3 +200,56 @@ def test_wire_only_exposes_bulk_reads(mail_fixture, tmp_path):
             assert sdk_attr(reply, "structured_content", "structuredContent")["total"] == 3
 
     asyncio.run(asyncio.wait_for(check(), timeout=60))
+
+
+def test_native_message_change_is_not_cached(local, mail_fixture, monkeypatch):
+    path = next(mail_fixture.rglob("100.emlx"))
+    scan = bulk_index.native.scan
+
+    def changed(*args):
+        records = scan(*args)
+        path.write_bytes(b"Subject: changed\n\nchanged content")
+        return records
+
+    monkeypatch.setattr(bulk_index.native, "scan", changed)
+    record = api.get_emails_bulk(*SCOPE, ["100"], view="full")["results"][0]
+    assert record["coverage"] == "changed"
+    assert record["body_text"] is None and record["attachment_count"] is None
+
+
+def test_native_symlink_is_unavailable(local, mail_fixture):
+    path = next(mail_fixture.rglob("100.emlx"))
+    path.rename(path.with_suffix(".old"))
+    path.symlink_to(path.with_suffix(".old"))
+    result = api.get_emails_bulk(*SCOPE, ["100"], view="full")["results"][0]
+    assert result["coverage"] == "unavailable" and result["body_text"] is None
+    with pytest.raises(OSError, match="checkpoint retained"):
+        api.mailbox_changes(*SCOPE)
+
+
+def test_native_mime_transfer_and_attachment_boundary(local, mail_fixture):
+    path = next(mail_fixture.rglob("100.emlx"))
+    path.write_bytes(
+        b"In-Reply-To: <parent>\r\nContent-Type: multipart/mixed; boundary=X\r\n\r\n"
+        b"--X\r\nContent-Type: text/plain; charset=utf-8\r\n"
+        b"Content-Transfer-Encoding: base64\r\n\r\n5L2g5aW9\r\n"
+        b"--X\r\nContent-Type: text/html; charset=UTF-8\r\n"
+        b"Content-Transfer-Encoding: quoted-printable\r\n\r\n<p>a=3Db</p>\r\n"
+        b"--X\r\nContent-Type: message/rfc822\r\n\r\nSubject: embedded\r\n\r\nsecret\r\n--X--\r\n"
+    )
+    result = api.get_emails_bulk(*SCOPE, ["100"], view="full")["results"][0]
+    assert result["is_reply"] and result["attachment_types"] == ["message/rfc822"]
+    assert result["body_text"] == "\u4f60\u597d"
+    assert result["body_html"] == "<p>a=b</p>"
+
+
+def test_native_is_required_and_incomplete_frames_fail_closed(local, mail_fixture):
+    import importlib.machinery
+
+    assert isinstance(bulk_index.native.__file__, str)
+    assert bulk_index.native.__file__.endswith(tuple(importlib.machinery.EXTENSION_SUFFIXES))
+    path = next(mail_fixture.rglob("101.emlx"))
+    path.write_bytes(b"900\nSubject: partial\n\nmissing bytes")
+    record = api.get_emails_bulk(*SCOPE, ["101"])["results"][0]
+    assert record["coverage"] == "unavailable"
+    assert record["is_reply"] is None and record["attachment_types"] is None

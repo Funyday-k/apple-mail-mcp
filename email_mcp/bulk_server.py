@@ -13,7 +13,7 @@ from mcp.server import MCPServer
 from mcp.types import ToolAnnotations
 
 from .bulk_cache import open_cache
-from .bulk_index import ALL, BODY, EXTRA, INDEX, META, Folder, digest
+from .bulk_index import ALL, BODY, EXTRA, INDEX, META, Folder
 from .sources.apple_mail import AppleMailSource
 
 server = MCPServer("apple-mail-bulk", log_level="WARNING")
@@ -48,12 +48,13 @@ def project(folder, rows, fields, offset, more, preview=0):
     output = []
     size = 0
     with cache() if detailed else nullcontext() as store:
-        for row in rows:
+        batch = 8 if body else 512
+        for index, row in enumerate(rows):
+            if detailed and index % batch == 0:
+                folder.enrich(rows[index:index + batch], store, body)
             if row.get("missing_id"):
                 output.append(row)
                 continue
-            if detailed:
-                folder.enrich(row, store, body)
             data = {k: row[k] for k in fields}
             if preview and data["body_text"] is not None:
                 data["preview_truncated"] = len(data["body_text"]) > preview
@@ -144,8 +145,9 @@ def mailbox_overview(account: str, mailbox: str, top_n: int = 20,
         coverage, types = Counter(), Counter()
         replies = attached = images = 0
         with cache() as store:
+            for start in range(0, len(rows), 512):
+                folder.enrich(rows[start:start + 512], store)
             for row in rows:
-                folder.enrich(row, store)
                 coverage[row["coverage"]] += 1
                 replies += bool(row["is_reply"])
                 kinds = set(row["attachment_types"] or [])
@@ -166,10 +168,7 @@ def mailbox_changes(account: str, mailbox: str, since: str | None = None) -> dic
     """
     folder = Folder(source(), account, mailbox)
     rows = folder.read(INDEX + EXTRA)
-    state = {}
-    for row in rows:
-        _, _, key = folder.locate(row)
-        state[row["id"]] = digest([row, key])
+    state = folder.fingerprints(rows)
     with cache() as store:
         delta = store.changes(folder.scope, state, since)
         if len(json.dumps(delta)) > MAX_BYTES:

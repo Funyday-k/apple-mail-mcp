@@ -9,6 +9,7 @@ import zlib
 from contextlib import contextmanager
 from pathlib import Path
 
+from . import _mail_native as native
 from .bulk_index import digest
 
 
@@ -17,9 +18,13 @@ class Cache:
         self.db = db
         self.pending = {}
 
-    def get(self, key):
-        row = self.db.execute("SELECT data FROM parts WHERE key=?", (key,)).fetchone()
-        return json.loads(row[0]) if row else self.pending.get(key)
+    def lookup(self, keys):
+        result = {}
+        for start in range(0, len(keys), 750):
+            block = keys[start:start + 750]
+            sql = f"SELECT key, data FROM parts WHERE key IN ({','.join('?' * len(block))})"
+            result.update((k, json.loads(value)) for k, value in self.db.execute(sql, block))
+        return result
 
     def put(self, key, value):
         self.pending[key] = value
@@ -47,10 +52,9 @@ class Cache:
             self.db.execute("DELETE FROM snapshots WHERE scope=? AND token IN "
                             "(SELECT token FROM snapshots WHERE scope=? ORDER BY stamp DESC "
                             "LIMIT -1 OFFSET 8)", (scope, scope))
+        added, removed, modified = native.changes(list(before.items()), list(current.items()))
         return dict(checkpoint=token, initial=since is None,
-                    added=[k for k in current if k not in before],
-                    removed=[k for k in before if k not in current],
-                    modified=[k for k in current if k in before and before[k] != current[k]])
+                    added=added, removed=removed, modified=modified)
 
 
 @contextmanager

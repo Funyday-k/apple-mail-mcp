@@ -1,8 +1,8 @@
 """Read-only projections of one exact Mail folder. No FTS writes or network."""
 from __future__ import annotations
 
-import email
-import email.errors
+import binascii
+import quopri
 import hashlib
 import json
 from collections import Counter, defaultdict
@@ -11,13 +11,9 @@ from datetime import datetime, timezone
 
 from .config import max_body_bytes
 from .domain.mail import mailbox as display_address
-from .mime_parts import walk_parts
-from .sources.apple_mail import (
-    AppleMailSource, _parse_emlx, _partial_attachments, _read_emlx_bytes,
-)
-from .sources.apple_mail_paths import (
-    account_label, find_emlx_path, mailbox_data_dir, mailbox_name,
-)
+from . import _mail_native as native
+from .sources.apple_mail import AppleMailSource, _html_to_text
+from .sources.apple_mail_paths import account_label, mailbox_data_dir, mailbox_name
 
 INDEX = ("id", "subject", "from_addr", "date", "unread", "flagged",
          "flag_color", "has_attachment", "thread_id", "size")
@@ -131,68 +127,92 @@ class Folder:
             result.append(item)
         return result
 
-    def locate(self, item):
-        if self.data is None:
-            try:
-                self.data = mailbox_data_dir(self.source._mail_dir, self.url)
-            except FileNotFoundError:
-                self.data = False
-        path = find_emlx_path(self.data, int(item["id"])) if self.data else None
-        if not path:
-            return None, None, None
-        stat = path.stat()
-        partial = path.name.endswith(".partial.emlx")
-        fetched = _partial_attachments(path, int(item["id"])) if partial else None
-        key = digest([self.scope, item["id"], item["_gid"], partial, stat.st_ino,
-                      stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size,
-                      sorted((k, v[1]) for k, v in (fetched or {}).items())])
-        return path, fetched, key
-
-    def enrich(self, item, cache, body=False):
+    def scan(self, rows):
+        """Only the local Mail index supplies paths. No file paths in tool inputs."""
         try:
-            path, fetched, key = self.locate(item)
-            if not path:
-                return self.unavailable(item, "missing")
-            meta = cache.get(key)
-            parsed = _parse_emlx(path, max_body_bytes()) if body else None
-            if meta is None:
-                if parsed is not None:
-                    # A body request already walked the MIME structure. Reuse it.
-                    hdr = {k.lower(): v for k, v in parsed["headers"].items()}
-                    reply = bool(hdr.get("in-reply-to") or hdr.get("references"))
-                    types = [a.mime for a in parsed["attachments"]
-                             if fetched is None or a.attachment_id in fetched]
-                else:
-                    # Parse MIME structure without decoding payloads, rendering
-                    # HTML or constructing every structured header.
-                    msg = email.message_from_bytes(_read_emlx_bytes(path))
-                    reply = bool(msg.get("In-Reply-To") or msg.get("References"))
-                    types = []
-                    n = 0
-                    for part_id, part, attached in walk_parts(msg):
-                        if attached:
-                            n += 1
-                            if fetched is None or (part_id or str(n)) in fetched:
-                                types.append(part.get_content_type())
-                meta = dict(is_reply=reply, attachment_types=types, attachment_count=len(types),
-                            coverage="partial" if fetched is not None else "full")
-                if self.locate(item)[2] != key:
-                    return self.unavailable(item, "changed")
-                cache.put(key, meta)
-                self.stats["parsed"] += 1
-            else:
+            self.data = mailbox_data_dir(self.source._mail_dir, self.url).resolve(strict=True)
+        except FileNotFoundError:
+            return [("missing", None)] * len(rows)
+        if not self.data.is_relative_to(self.source._mail_dir.resolve()):
+            raise ValueError("Mailbox directory outside Mail store")
+        return native.scan(self.data, self.scope, [
+            (int(row["id"]), str(row["_gid"])) for row in rows
+        ])
+
+    def fingerprints(self, rows):
+        files = self.scan(rows)
+        if any(status == "unavailable" for status, _ in files):
+            raise OSError("Incomplete file scan, previous checkpoint retained")
+        hashes = native.fingerprints([
+            (json.dumps(row, separators=(",", ":")), key)
+            for row, (_, key) in zip(rows, files, strict=True)
+        ])
+        return {row["id"]: sig for row, sig in zip(rows, hashes, strict=True)}
+
+    def enrich(self, rows, cache, body=False):
+        """Batch both sides of the native boundary. Keep body batches small."""
+        records = [row for row in rows if not row.get("missing_id")]
+        files = self.scan(records)
+        hits = cache.lookup([key for _, key in files if key])
+        requests, targets = [], []
+        for item, (status, key) in zip(records, files, strict=True):
+            if key is None:
+                self.unavailable(item, status)
+            elif key in hits and not body:
+                item.update(hits[key])
                 self.stats["hits"] += 1
-                if parsed is not None and self.locate(item)[2] != key:
-                    return self.unavailable(item, "changed")
-            if parsed is not None:
-                for name in BODY:
-                    item[name] = parsed[name]
-                self.stats["bodies"] += 1
+            else:
+                requests.append((int(item["id"]), str(item["_gid"]), key))
+                targets.append(item)
+        if not requests:
+            return
+        parsed = native.parse_batch(self.data, self.scope, requests, body)
+        for item, (_, _, key), result in zip(targets, requests, parsed, strict=True):
+            status, reply, types, parts = result
+            if status not in ("full", "partial"):
+                self.unavailable(item, status)
+                continue
+            meta = dict(is_reply=reply, attachment_types=types,
+                        attachment_count=len(types), coverage=status)
+            if key not in hits or hits[key] != meta:
+                cache.put(key, meta)
+            self.stats["parsed"] += 1
             item.update(meta)
-        except (OSError, ValueError, LookupError, TypeError, email.errors.MessageError, RecursionError):
-            self.unavailable(item, "unavailable")
+            if body:
+                try:
+                    item["body_text"], item["body_html"] = render(parts)
+                except (ValueError, binascii.Error, UnicodeError):
+                    self.unavailable(item, "unavailable")
+                    continue
+                self.stats["bodies"] += 1
 
     def unavailable(self, item, status):
         self.stats[status] += 1
         item.update(dict.fromkeys(META + BODY))
         item["coverage"] = status
+
+
+def render(parts):
+    """Retain the existing Python codecs and HTML-to-text contract."""
+    texts, htmls = [], []
+    for html, charset, encoding, payload in parts:
+        if encoding == "base64":
+            payload = binascii.a2b_base64(payload)
+        elif encoding == "quoted-printable":
+            payload = quopri.decodestring(payload)
+        elif encoding not in ("", "7bit", "8bit", "binary"):
+            raise ValueError("Unsupported transfer encoding")
+        try:
+            text = payload.decode(charset, errors="replace")
+        except (LookupError, AttributeError):
+            text = payload.decode("utf-8", errors="replace")
+        if text:
+            (htmls if html else texts).append(text)
+    html = "\n\n".join(htmls)
+    text = "\n\n".join(texts) or (_html_to_text(html) if html else "")
+    limit = max_body_bytes()
+    if limit and len(text) > limit:
+        text = text[:limit] + "\n[…body truncated…]"
+    if limit and len(html) > limit:
+        html = html[:limit] + "\n<!-- body truncated -->"
+    return text, html

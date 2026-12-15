@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=77"]  # license = "MIT" is PEP 639; older setuptools rejects it
+requires = ["setuptools>=77", "setuptools-rust>=1.11,<2"]  # license = "MIT" is PEP 639; older setuptools rejects it
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -62,3 +62,10 @@ version = {attr = "email_mcp.__version__"}
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[[tool.setuptools-rust.ext-modules]]
+target = "email_mcp._mail_native"
+path = "rust/Cargo.toml"
+binding = "PyO3"
+debug = false
+args = ["--locked"]

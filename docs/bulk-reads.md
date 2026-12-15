@@ -1,10 +1,12 @@
 # Bulk reads for Apple Mail
 
-The optional local MCP server adds four read tools alongside the usual Apple Mail server. The normal entry points, write permissions, plan limits, and mail database are unchanged. Both processes can run together. The companion has no mail mutation tools.
+The local Python + Rust MCP server adds four read tools alongside the usual Apple Mail server. The normal entry points, write permissions, plan limits, and mail database are unchanged. Both processes can run together. The companion has no mail mutation tools.
 
 ## Run from a checkout
 
-Use a separate Python 3.11+ environment with the project dependencies installed. From the repository root:
+Build from source with Python 3.11+, a current stable Rust toolchain (rustc, cargo), and the platform linker. macOS needs the Xcode command-line tools. The extension is built through setuptools-rust from the locked Cargo manifest. A matching prebuilt wheel needs no compiler at runtime. Use a separate virtual environment so the installed Apple Mail server is unaffected.
+
+From the repository root:
 
 ```sh
 python3 -m venv .venv
@@ -14,6 +16,17 @@ export APPLE_MAIL_BULK_CACHE="/absolute/path/outside/the/checkout/private-cache"
 ```
 
 Replace the cache placeholder with a local, owner-only directory outside synced folders. The server creates it with mode 0700 if absent. For an MCP client use the absolute interpreter path, arguments `["-m", "email_mcp.bulk_server"]`, this checkout as the working directory, and the same cache environment variable. Use a distinct server name. There is no need to change the existing server configuration. The calling application must already be able to read the local Mail store. The companion does not refresh Mail or download missing messages.
+
+## Execution model
+
+The bulk server always imports the PyO3 extension. There is no backend option. Rebuild after editing Rust sources. An import failure means the native install must be repaired before serving requests.
+
+* Python manages MCP, read-only SQLite snapshots, cache transactions, character and transfer decoding, HTML conversion and result budgets.
+* Rust resolves Apple Mail shards, checks local attachments, traverses MIME boundaries and returns text parts, hashes file and index state and compares snapshots. Four shared Rayon workers perform file operations outside the GIL. Attachment payloads stay out of the Python interface.
+* The scanner rejects symlinks in shard paths, non-regular messages and files over 64 MiB. Malformed multipart structure, more than 4,096 parts, nesting above 48 levels or unsupported text transfer encoding can yield unavailable results. Use coverage when interpreting counts.
+* Native fingerprints use a new representation. Establish a fresh initial checkpoint when upgrading from the earlier Python implementation. An old checkpoint may report every row as modified once. Cache records are automatically rebuilt on a miss.
+
+Run `cargo test --locked --manifest-path rust/Cargo.toml` for native tests and `python -m pytest -q tests/test_bulk.py` for the Python integration.
 
 ## Choosing a tool
 
@@ -59,6 +72,8 @@ Run the client in an environment with the same MCP SDK as the baseline. Use an a
   --account '<account UUID>' --mailbox Inbox \
   --subject 'Example digest|Example notification' --rounds 3
 ```
+
+For a historical comparison, pass `--previous /path/to/trusted/checkout` to the **benchmark only**. It executes that checkout in its own process and cache. Alternate rounds reverse the order of the two bulk revisions. Only run checkouts you trust. A supervisor records each server process's lifetime user + system CPU time and peak resident memory via wait4, including initialization and any additional probes. These are process-level metrics, separate from the main timed workload.
 
 Each round starts the baseline in read-only mode with disposable state. It then starts the companion with a fresh cache and restarts it with that same cache. The optional subject regex is matched against the entire trimmed subject. The baseline and companion use identical body IDs. The client compares the fields and bodies in memory and emits aggregate JSON lines. A mismatch stops the benchmark. Check for concurrent mailbox changes before interpreting a failure.
 

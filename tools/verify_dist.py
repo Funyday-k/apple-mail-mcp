@@ -82,6 +82,10 @@ def _check_wheel(wheel: Path, version: str) -> None:
     if CONSOLE_SCRIPT not in entry_points:
         raise VerificationError(f"wheel is missing console script: {CONSOLE_SCRIPT}")
 
+    if not any(name.startswith("email_mcp/_mail_native.") and name.endswith(".so")
+               for name in names):
+        raise VerificationError("wheel is missing the required native mail extension")
+
     expected = {
         path.relative_to(ROOT).as_posix()
         for path in PACKAGE.rglob("*.py")
@@ -106,8 +110,14 @@ def _check_sdist(sdist: Path, version: str) -> None:
             "LICENSE",
             "MANIFEST.in",
             "docs/architecture.md",
+            "docs/bulk-reads.md",
+            "rust/Cargo.toml",
+            "rust/Cargo.lock",
+
             "pyproject.toml",
         }
+        required.update(path.relative_to(ROOT).as_posix()
+                        for path in (ROOT / "rust/src").rglob("*.rs"))
         required.update(
             path.relative_to(ROOT).as_posix()
             for path in PACKAGE.rglob("*.py")

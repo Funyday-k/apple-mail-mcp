@@ -315,7 +315,7 @@ def test_declared_build_floor_supports_the_license_form():
     if not isinstance(py["project"].get("license"), str):
         return  # classifier form — any modern floor builds it
     floors = [r for r in py["build-system"]["requires"]
-              if r.startswith("setuptools")]
+              if re.match(r"^setuptools(?=[\s<>=!~;\[]|$)", r, re.I)]
     assert floors, "build-system must pin its setuptools floor"
     for req in floors:
         m = re.search(r">=\s*(\d+)", req)

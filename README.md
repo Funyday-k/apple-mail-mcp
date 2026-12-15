@@ -3,7 +3,7 @@
 
 # ✉️ apple-mail-mcp
 
-[Optional read-only bulk server and benchmark](docs/bulk-reads.md)
+[Python + Rust bulk server, local setup and benchmark](docs/bulk-reads.md)
 
 ### Your Apple Mail, fully agent-operable.
 

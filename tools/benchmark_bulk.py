@@ -65,19 +65,35 @@ class Meter:
 
 
 @asynccontextmanager
-async def connection(args, temp, fast):
+async def connection(args, temp, checkout=None):
     env = {"EMAIL_MCP_READ_ONLY": "1", "PYTHONDONTWRITEBYTECODE": "1",
            "EMAIL_MCP_STATE_DIR": str(temp / "baseline"),
-           "APPLE_MAIL_BULK_CACHE": str(temp / "cache")}
+           "APPLE_MAIL_BULK_CACHE": str(temp / ("cache" if checkout == ROOT else "previous-cache"))}
     if os.environ.get("EMAIL_MCP_MAIL_DIR"):
         env["EMAIL_MCP_MAIL_DIR"] = os.environ["EMAIL_MCP_MAIL_DIR"]
-    params = StdioServerParameters(command=sys.executable if fast else args.original,
-                                   args=["-m", "email_mcp.bulk_server"] if fast else [],
-                                   cwd=ROOT if fast else temp, env=env)
+    command = [sys.executable, "-m", "email_mcp.bulk_server"] if checkout else [args.original]
+    # Measure only the server child. Its pipes pass straight through the supervisor.
+    usage_path = temp / "usage.json"
+    wrapper = """
+import json, os, subprocess, sys
+child = subprocess.Popen(sys.argv[2:])
+_, status, usage = os.wait4(child.pid, 0)
+child.returncode = os.waitstatus_to_exitcode(status)
+with open(sys.argv[1], "w") as output:
+    json.dump(dict(cpu_seconds=usage.ru_utime + usage.ru_stime,
+                   peak_mib=usage.ru_maxrss / (1048576 if sys.platform == "darwin" else 1024)), output)
+sys.exit(child.returncode)
+"""
+    params = StdioServerParameters(command=sys.executable,
+                                   args=["-c", wrapper, str(usage_path), *command],
+                                   cwd=checkout or temp, env=env)
     async with stdio_client(params) as (r, w), ClientSession(r, w) as session:
         await session.initialize()
         await session.list_tools()
-        yield Meter(session, {"account": args.account, "mailbox": args.mailbox})
+        meter = Meter(session, {"account": args.account, "mailbox": args.mailbox})
+        yield meter
+    meter.usage = json.loads(usage_path.read_text())
+    usage_path.unlink()
 
 
 def canonical(row, fields):
@@ -146,15 +162,22 @@ async def run(args):
     for i in range(args.rounds):
         with tempfile.TemporaryDirectory() as folder:
             temp = Path(folder)
-            async with connection(args, temp, False) as old:
+            async with connection(args, temp) as old:
                 reference, bodies = await baseline(old, re.compile(args.subject))
-                print(json.dumps(dict(run=i+1, mode="original", metrics=old.records,
-                                      records=len(reference), bodies=len(bodies))), flush=True)
-            token = None
-            for mode in ("cold", "warm"):
-                async with connection(args, temp, True) as new:
-                    checks, token = await enhanced(new, reference, bodies, token)
-                    print(json.dumps(dict(run=i+1, mode=mode, metrics=new.records, checks=checks)), flush=True)
+            print(json.dumps(dict(run=i+1, mode="original", metrics=old.records, usage=old.usage,
+                                  records=len(reference), bodies=len(bodies))), flush=True)
+            versions = [("hybrid", ROOT)]
+            if args.previous:
+                versions.append(("previous", args.previous.resolve()))
+            if i % 2:
+                versions.reverse()
+            for label, checkout in versions:
+                token = None
+                for mode in ("cold", "warm"):
+                    async with connection(args, temp, checkout) as new:
+                        checks, token = await enhanced(new, reference, bodies, token)
+                    print(json.dumps(dict(run=i+1, mode=label + "_" + mode, metrics=new.records,
+                                          usage=new.usage, checks=checks)), flush=True)
                     for part in ("index_only", "metadata", "body"):
                         v = checks.get(part)
                         if v and (v["fields"] or v["id_difference"] or v["duplicate"]):
@@ -167,5 +190,6 @@ if __name__ == "__main__":
     parser.add_argument("--mailbox", required=True)
     parser.add_argument("--original", required=True, help="Absolute path to the original executable")
     parser.add_argument("--subject", default="(?!)", help="Full-match regex for optional body cohort")
+    parser.add_argument("--previous", type=Path, help="Trusted checkout of a previous bulk revision")
     parser.add_argument("--rounds", type=int, default=1)
     asyncio.run(run(parser.parse_args()))
