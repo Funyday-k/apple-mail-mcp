@@ -3,6 +3,8 @@
 
 # ✉️ apple-mail-mcp
 
+[Optional read-only bulk server and benchmark](docs/bulk-reads.md)
+
 ### Your Apple Mail, fully agent-operable.
 
 **Runs locally on your Mac.** It opens the Mail store read-only, returns only
