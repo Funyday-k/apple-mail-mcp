@@ -8,3 +8,6 @@ build/
 .pytest_cache/
 *.db
 .env
+
+/rust/target/
+/email_mcp/_mail_native*.so

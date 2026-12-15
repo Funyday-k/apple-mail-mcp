@@ -1,1 +1,4 @@
 include docs/architecture.md
+
+include rust/Cargo.toml rust/Cargo.lock docs/bulk-reads.md
+recursive-include rust/src *.rs
