@@ -11,19 +11,19 @@ Open Mail and let it sync. Use a dedicated environment with Python 3.11–3.14. 
 ```sh
 python3 -m venv "$HOME/.venvs/apple-mail-mcp"
 source "$HOME/.venvs/apple-mail-mcp/bin/activate"
-python -m pip install https://github.com/Funyday-k/apple-mail-mcp/releases/download/v3.0.0/apple_mailbox_mcp-3.0.0-cp311-abi3-macosx_26_0_arm64.whl
+python -m pip install https://github.com/Funyday-k/apple-mail-mcp/releases/download/v3.2.0/apple_mailbox_mcp-3.2.0-cp311-abi3-macosx_26_0_arm64.whl
 apple-mailbox-mcp --version
 ```
 
 On Intel or earlier macOS, install stable Rust and Xcode Command Line Tools. Replace the wheel installation line above with this source build.
 
 ```sh
-python -m pip install https://github.com/Funyday-k/apple-mail-mcp/releases/download/v3.0.0/apple_mailbox_mcp-3.0.0.tar.gz
+python -m pip install https://github.com/Funyday-k/apple-mail-mcp/releases/download/v3.2.0/apple_mailbox_mcp-3.2.0.tar.gz
 ```
 
 **Upgrading to v3** — Change any client command using `email-mcp` or `apple-mail-mcp` to `apple-mailbox-mcp` in the new environment. Existing state under `~/.email-mcp` stays in place. The bulk server still runs with `python -m email_mcp.bulk_server`.
 
-**Development branch.** For [reviewed batch moves](docs/reference.md#batch-moves), install this checkout with `python -m pip install .` in a separate environment with Rust and Xcode Command Line Tools. These tools require a write-enabled standard server. The v3.0.0 downloads above predate them.
+**New in v3.2.0** — [Preview, apply, verify and reverse batch moves](docs/reference.md#batch-moves). These tools require a write-enabled standard server. The example below uses read-only mode. Set `EMAIL_MCP_READ_ONLY` to `"0"` only if you want to enable all write tools.
 
 ## Connect your MCP client
 

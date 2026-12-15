@@ -111,7 +111,7 @@ knows spool files, identities, transports, Graph, and macOS notifications.
 
 ## Stable compatibility surface
 
-The standard server on main exposes 25 tools in write-enabled sessions.
+The standard server exposes 25 tools in write-enabled sessions.
 
 - the original 21 tool names and schemas and the 11-tool read-only surface remain unchanged
 - four batch tools share the triage gateway and an owner lock per plan

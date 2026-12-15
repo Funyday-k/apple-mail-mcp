@@ -178,7 +178,7 @@ def main(argv: list[str] | None = None) -> int:
         description="Verify apple-mailbox-mcp wheel and source release contents.",
     )
     parser.add_argument("directory", type=Path, help="directory containing dist files")
-    parser.add_argument("--tag", help="optional Git tag, for example v3.0.0")
+    parser.add_argument("--tag", help="optional Git tag, for example v3.2.0")
     args = parser.parse_args(argv)
     try:
         artifacts = verify(args.directory, args.tag)

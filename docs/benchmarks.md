@@ -18,7 +18,7 @@ The timed portion excludes process startup, client comparison, model inference a
 It compares the two servers in the same installation. The published numbers above
 refer to the original measurements and can differ from a new run.
 
-## Batch move checks on main
+## Batch move checks
 
 Run `python tools/benchmark_moves.py` from a development checkout with
 the test dependencies installed. It creates synthetic indexes in temporary

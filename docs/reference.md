@@ -40,7 +40,7 @@ Add to `~/.claude.json` (merge with whatever is already there) — point at the 
 }
 ```
 
-Restart Claude Code and run `/mcp`. `apple-mail` should appear with 25 tools on main (21 in v3.0.0)
+Restart Claude Code and run `/mcp`. `apple-mail` should appear with 25 tools in write-enabled sessions
 across search, sending, scheduling, triage and diagnostics; the complete list
 is in [Tool reference](#tool-reference). With `EMAIL_MCP_READ_ONLY=1`, only
 the 11 non-mutating mail tools register.
@@ -493,7 +493,7 @@ database:
 
 ## Batch moves
 
-These four tools are available on the development branch in write-enabled
+These four tools are available in v3.2.0 and later in write-enabled
 standard sessions. The bulk server has no write access. A plan and an apply
 are separate calls. Here is an example input for `mailbox_batch_plan`.
 

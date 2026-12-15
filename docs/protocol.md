@@ -2,7 +2,7 @@
 
 ## 1. Tools
 
-The [standard server](reference.md#tool-reference) registers 25 tools on main. The published v3.0.0 server has 21.
+The [standard server](reference.md#tool-reference) registers 25 tools in write-enabled sessions.
 With `EMAIL_MCP_READ_ONLY=1` it registers only the 11 read-side tools.
 The [bulk server](bulk-reads.md) has four separate read-only tools.
 Use `tools/list` to inspect the active session’s schemas.
