@@ -1,7 +1,7 @@
-"""Registration-surface tests: the twenty-one-tool default surface, and the
+"""Registration-surface tests: the twenty-five-tool default surface, and the
 exact eleven read-side tools under EMAIL_MCP_READ_ONLY=1.
 
-The gate is lexical — in a read-only session the mutating ten are never
+The gate is lexical — in a read-only session the write-session tools are never
 registered, so they cannot be re-enabled by any later call."""
 from __future__ import annotations
 
@@ -34,6 +34,7 @@ MUTATING_TOOLS = {
     "triage_apply",
     "mailbox_create",
     "mailbox_delete",
+    "mailbox_batch_plan", "mailbox_batch_apply", "mailbox_batch_status", "mailbox_batch_restore",
 }
 
 ALL_TOOLS = READ_ONLY_TOOLS | MUTATING_TOOLS
@@ -48,11 +49,11 @@ def _tool_names(mcp) -> set[str]:
         return {t.name for t in mcp._tool_manager.list_tools()}
 
 
-def test_default_surface_is_exactly_twenty_one(monkeypatch):
+def test_default_surface_is_exactly_twenty_five(monkeypatch):
     monkeypatch.delenv("EMAIL_MCP_READ_ONLY", raising=False)
     names = _tool_names(server._build_mcp_server())
     assert names == ALL_TOOLS
-    assert len(names) == 21
+    assert len(names) == 25
 
 
 def test_read_only_surface_is_exactly_eleven(monkeypatch):

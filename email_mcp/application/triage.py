@@ -9,6 +9,7 @@ from .models import (
     MailboxCreateResult,
     MailboxDeleteResult,
     PlanMessageOut,
+    BatchReport,
     PlanReceipt,
     TriageApplyResult,
 )
@@ -60,6 +61,9 @@ class TriageUseCases(ApplicationService):
                 for message in plan.messages
             ],
         )
+
+    def batch(self, operation: str, **kwargs) -> BatchReport:
+        return self._triage.batch(self.source, operation, **kwargs)
 
     def triage_plan(
         self,

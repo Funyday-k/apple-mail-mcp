@@ -84,6 +84,10 @@ TOOL_SPECS: dict[str, ToolSpec] = {
     "triage_apply": ToolSpec(
         "Apply reviewed mailbox changes", False, True, True, True,
     ),
+    "mailbox_batch_plan": ToolSpec("Preview archive or move", False, False, False, False),
+    "mailbox_batch_apply": ToolSpec("Apply a batch move", False, True, True, True),
+    "mailbox_batch_status": ToolSpec("Verify a batch move", True, False, True, True),
+    "mailbox_batch_restore": ToolSpec("Preview reversing a batch move", False, False, False, False),
     "mailbox_create": ToolSpec("Create a mailbox", False, False, True, True),
     "mailbox_delete": ToolSpec("Delete a mailbox", False, True, True, True),
 }
@@ -108,12 +112,27 @@ _TOOL_DESCRIPTIONS = {
     "triage_plan": "Prepare a reviewable bulk-change plan; sender filters use case-insensitive substring matching.",
     "triage_plan_delete": "Prepare a capped Trash plan whose sender filter is exact, never a broad substring match.",
     "triage_apply": "Apply one reviewed plan, optionally excluding selected envelope IDs, and verify the retained messages. A successful claim consumes the whole plan once.",
+    "mailbox_batch_plan": "Preview up to 2,000 moves in one exact folder by IDs or filters. Defaults to read and unflagged. Review count and destination, page with mailbox_batch_status, then apply.",
+    "mailbox_batch_apply": "Execute a reviewed batch plan. Check status, verified, pending, duplicates and changed. Never automatically retry uncertain moves.",
+    "mailbox_batch_status": "Page the frozen selection and verify current locations and flags, optionally after refreshing Mail. Available only in a write-enabled session.",
+    "mailbox_batch_restore": "Prepare a new reverse plan for a verified, unchanged batch. Review and apply the returned new plan ID separately.",
     "mailbox_create": "Create a mailbox idempotently and report live and index verification.",
     "mailbox_delete": "Delete an empty mailbox only, with live verification and safe fallback.",
 }
 
 
 _PARAMETER_HELP = {
+    "action": "archive resolves the archive for this account. move_to requires destination.",
+    "destination": "Existing mailbox path in the same account. Omit for archive.",
+    "sender_exact": "Exact sender email address, without a display name.",
+    "subject_prefix": "Case-insensitive subject prefix.",
+    "subject_contains": "All terms must occur literally in the subject, ignoring case.",
+    "subject_excludes": "Exclude subjects containing any of these terms, ignoring case.",
+    "unread": "False for read only, true for unread only, null for both.",
+    "flagged": "False for unflagged only, true for flagged only, null for both.",
+    "older_than_days": "Older than this many full 24-hour periods.",
+    "resume": "Continue an interrupted batch only after reviewing current status.",
+    "refresh": "Ask Mail to refresh first. Check refresh_ok before relying on local observations.",
     "query": "Words to find in the subject, sender, snippet, or indexed body.",
     "from_addr": "Sender name, address, or address fragment to match.",
     "to_addr": "Recipient name, address, or address fragment to match.",
@@ -158,6 +177,11 @@ _PARAMETER_HELP = {
 
 
 _PARAMETER_OVERRIDES = {
+    ("mailbox_batch_plan", "account"): "Required Apple Mail account UUID.",
+    ("mailbox_batch_plan", "mailbox"): "Exact source folder path returned by list_mailboxes.",
+    ("mailbox_batch_plan", "ids"): "Exact message IDs. Every ID must pass all guards.",
+    ("mailbox_batch_plan", "after"): "Inclusive ISO timestamp with time zone.",
+    ("mailbox_batch_plan", "before"): "Exclusive ISO timestamp with time zone.",
     ("get_email", "id"): "Envelope ID returned by search, recent, or thread tools.",
     ("get_attachment", "id"): "Envelope ID of the email containing the attachment.",
     ("reply_email", "id"): "Envelope ID of the email being answered.",
@@ -203,6 +227,15 @@ _INPUT_RULES: dict[str, dict[str, tuple[str, dict]]] = {
     },
     "audit": {
         "limit": ("integer", {"minimum": 1, "maximum": 500}),
+    },
+    "mailbox_batch_plan": {
+        "action": ("string", {"enum": ["archive", "move_to"]}),
+        "ids": ("array", {"minItems": 1, "maxItems": 2000, "uniqueItems": True}),
+        "older_than_days": ("integer", {"minimum": 1, "maximum": 36500}),
+    },
+    "mailbox_batch_status": {
+        "offset": ("integer", {"minimum": 0}),
+        "limit": ("integer", {"minimum": 1, "maximum": 200}),
     },
     "triage_plan": {"limit": ("integer", {"minimum": 0})},
     "triage_plan_delete": {"limit": ("integer", {"minimum": 0})},

@@ -9,6 +9,7 @@ from .application.models import (
     EmailBatch,
     MailboxList,
     OneEmail,
+    BatchReport,
     PlanReceipt,
     RecentPage,
     RefreshOutcome,
@@ -137,6 +138,44 @@ def tool_list_scheduled(state: str | None = None, limit: int = 50) -> dict:
     return get_application().list_scheduled(
         state=state, limit=limit,
     ).to_wire()
+
+
+@envelope.tool
+def tool_mailbox_batch_plan(
+    account: str, mailbox: str, ids: list[str] | None = None,
+    action: str = "archive", destination: str | None = None,
+    sender_exact: str | None = None, subject_prefix: str | None = None,
+    subject_contains: list[str] | None = None, subject_excludes: list[str] | None = None,
+    unread: bool | None = False, flagged: bool | None = False,
+    has_attachment: bool | None = None, older_than_days: int | None = None,
+    after: str | None = None, before: str | None = None,
+) -> BatchReport:
+    return get_application().mailbox_batch(
+        "plan", account=account, mailbox=mailbox, ids=ids, action=action,
+        destination=destination, sender_exact=sender_exact, subject_prefix=subject_prefix,
+        subject_contains=subject_contains, subject_excludes=subject_excludes,
+        unread=unread, flagged=flagged, has_attachment=has_attachment,
+        older_than_days=older_than_days, after=after, before=before,
+    )
+
+
+@envelope.tool(op_from="plan_id")
+def tool_mailbox_batch_apply(plan_id: str, resume: bool = False) -> BatchReport:
+    return get_application().mailbox_batch("apply", plan_id=plan_id, resume=resume)
+
+
+@envelope.tool(op_from="plan_id")
+def tool_mailbox_batch_status(
+    plan_id: str, offset: int = 0, limit: int = 20, refresh: bool = False,
+) -> BatchReport:
+    return get_application().mailbox_batch(
+        "status", plan_id=plan_id, offset=offset, limit=limit, refresh=refresh,
+    )
+
+
+@envelope.tool(op_from="plan_id")
+def tool_mailbox_batch_restore(plan_id: str) -> BatchReport:
+    return get_application().mailbox_batch("restore", plan_id=plan_id)
 
 
 @envelope.tool

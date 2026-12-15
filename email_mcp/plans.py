@@ -165,6 +165,13 @@ def _own(plan_id: str):
 
 
 @contextmanager
+def own_batch(plan_id: str):
+    """Share the same advisory lock with plan GC and single-shot claims."""
+    with _own(plan_id) as owned:
+        yield owned
+
+
+@contextmanager
 def claim_owned(plan_id: str, prepare=None):
     """Validate under ownership, then publish the complete accepted selection."""
     path = _path(plan_id)

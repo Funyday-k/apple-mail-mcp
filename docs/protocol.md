@@ -2,10 +2,19 @@
 
 ## 1. Tools
 
-The [standard server](reference.md#tool-reference) registers 21 tools.
+The [standard server](reference.md#tool-reference) registers 25 tools on main. The published v3.0.0 server has 21.
 With `EMAIL_MCP_READ_ONLY=1` it registers only the 11 read-side tools.
 The [bulk server](bulk-reads.md) has four separate read-only tools.
 Use `tools/list` to inspect the active session’s schemas.
+
+### Batch moves
+
+See [batch moves](reference.md#batch-moves) for the four write-session tools.
+A report describes local observations. Check the per-state counts even when
+`ok` is true. An operation can return `selection_changed` when a message is
+unavailable, ambiguous, protected or no longer in the reviewed folder.
+The server records `plan_create`, `plan_progress` for interrupted verification
+and `plan_finish` on completion. An expired batch cannot issue new moves.
 
 ## 2. Envelope semantics
 

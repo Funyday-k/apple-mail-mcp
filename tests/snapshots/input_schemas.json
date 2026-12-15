@@ -309,6 +309,253 @@
     "title": "list_scheduledArguments",
     "type": "object"
   },
+  "mailbox_batch_apply": {
+    "properties": {
+      "plan_id": {
+        "title": "Plan Id",
+        "type": "string"
+      },
+      "resume": {
+        "default": false,
+        "title": "Resume",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "plan_id"
+    ],
+    "title": "mailbox_batch_applyArguments",
+    "type": "object"
+  },
+  "mailbox_batch_plan": {
+    "properties": {
+      "account": {
+        "title": "Account",
+        "type": "string"
+      },
+      "action": {
+        "default": "archive",
+        "enum": [
+          "archive",
+          "move_to"
+        ],
+        "title": "Action",
+        "type": "string"
+      },
+      "after": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "After"
+      },
+      "before": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Before"
+      },
+      "destination": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Destination"
+      },
+      "flagged": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": false,
+        "title": "Flagged"
+      },
+      "has_attachment": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Has Attachment"
+      },
+      "ids": {
+        "anyOf": [
+          {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2000,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Ids"
+      },
+      "mailbox": {
+        "title": "Mailbox",
+        "type": "string"
+      },
+      "older_than_days": {
+        "anyOf": [
+          {
+            "maximum": 36500,
+            "minimum": 1,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Older Than Days"
+      },
+      "sender_exact": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Sender Exact"
+      },
+      "subject_contains": {
+        "anyOf": [
+          {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Subject Contains"
+      },
+      "subject_excludes": {
+        "anyOf": [
+          {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Subject Excludes"
+      },
+      "subject_prefix": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Subject Prefix"
+      },
+      "unread": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": false,
+        "title": "Unread"
+      }
+    },
+    "required": [
+      "account",
+      "mailbox"
+    ],
+    "title": "mailbox_batch_planArguments",
+    "type": "object"
+  },
+  "mailbox_batch_restore": {
+    "properties": {
+      "plan_id": {
+        "title": "Plan Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "plan_id"
+    ],
+    "title": "mailbox_batch_restoreArguments",
+    "type": "object"
+  },
+  "mailbox_batch_status": {
+    "properties": {
+      "limit": {
+        "default": 20,
+        "maximum": 200,
+        "minimum": 1,
+        "title": "Limit",
+        "type": "integer"
+      },
+      "offset": {
+        "default": 0,
+        "minimum": 0,
+        "title": "Offset",
+        "type": "integer"
+      },
+      "plan_id": {
+        "title": "Plan Id",
+        "type": "string"
+      },
+      "refresh": {
+        "default": false,
+        "title": "Refresh",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "plan_id"
+    ],
+    "title": "mailbox_batch_statusArguments",
+    "type": "object"
+  },
   "mailbox_create": {
     "properties": {
       "account": {

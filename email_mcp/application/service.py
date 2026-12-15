@@ -1,6 +1,7 @@
 """Explicit facade over independently composed application capabilities."""
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime
 
 from ..domain.mail import EmailSource
@@ -18,6 +19,7 @@ from .models import (
     MailboxDeleteResult,
     MailboxList,
     OneEmail,
+    BatchReport,
     PlanReceipt,
     RecentPage,
     RefreshOutcome,
@@ -181,6 +183,13 @@ class EmailApplication:
 
     def cancel_scheduled(self, id: str) -> CancelReceipt:
         return self._scheduling.cancel_scheduled(id)
+
+    def mailbox_batch(self, operation: str, *, refresh: bool = False, **kwargs) -> BatchReport:
+        result = self._triage.batch(operation, **kwargs)
+        if operation != "status" or not refresh:
+            return result
+        refreshed = self.refresh_mail().ok
+        return replace(self._triage.batch(operation, **kwargs), refresh_ok=refreshed)
 
     def triage_plan(
         self,

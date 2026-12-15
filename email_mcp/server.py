@@ -56,6 +56,10 @@ from .mcp_api import (
     tool_list_mailboxes,
     tool_list_recent,
     tool_list_scheduled,
+    tool_mailbox_batch_plan,
+    tool_mailbox_batch_apply,
+    tool_mailbox_batch_status,
+    tool_mailbox_batch_restore,
     tool_mailbox_create,
     tool_mailbox_delete,
     tool_refresh_mail,
@@ -91,6 +95,10 @@ _MUTATING_TOOLS = (
     tool_triage_plan,
     tool_triage_plan_delete,
     tool_triage_apply,
+    tool_mailbox_batch_plan,
+    tool_mailbox_batch_apply,
+    tool_mailbox_batch_status,
+    tool_mailbox_batch_restore,
     tool_mailbox_create,
     tool_mailbox_delete,
 )
@@ -134,7 +142,7 @@ _schedule_for_mcp.__name__ = "schedule_email"
 
 
 def _build_mcp_server():
-    """Build the full 21-tool server, or the 11-tool read-only surface."""
+    """Build the full 25-tool server, or the 11-tool read-only surface."""
     from mcp.server import MCPServer
 
     from .config import read_only

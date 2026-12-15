@@ -22,6 +22,7 @@ from .models import (
     AuditPage,
     AuditQuery,
     DoctorReport,
+    BatchReport,
     MailboxCreateResult,
     MailboxDeleteResult,
     QueueIntegrity,
@@ -88,6 +89,8 @@ class DeferredDelivery(Protocol):
 
 
 class TriageGateway(Protocol):
+    def batch(self, source: EmailSource, operation: str, **kwargs) -> BatchReport: ...
+
     def plan_cap(self) -> int: ...
 
     def delete_cap(self) -> int: ...

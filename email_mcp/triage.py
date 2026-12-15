@@ -572,41 +572,13 @@ def _mailbox_census(spec: str) -> tuple[int, int] | None:
     return messages, children
 
 
-def _gui_delete_mailbox(spec: str) -> tuple[bool, str | None]:
-    """Tier-2 deletion: drive Mail's actual 'Delete Mailbox…' menu item via
-    System Events — the only deterministic deletion path (the AppleScript
-    verb is fire-and-forget-maybe; measured live 2026-07-28: -10000 with
-    nothing deleted, while the menu path removes the .mbox within seconds).
+def _gui_delete_mailbox(spec: str, account: str | None, name: str) -> tuple[bool, str | None]:
+    """Use a localized Mail confirmation only for a unique top-level empty leaf."""
+    if "/" in name or not name or any(c in name for c in '"“”「」'):
+        return False, "manual_confirmation_required"
+    from .mailbox_ui import delete_dialog_script
 
-    Side effects: brings Mail frontmost and may open a viewer window for
-    ~3 s. Requires Accessibility permission for the host process; returns
-    (False, "accessibility_denied") when macOS blocks System Events.
-    English menu title assumed ('Delete Mailbox…')."""
-    script = (
-        'tell application "Mail"\n'
-        "    reopen\n"
-        "    activate\n"
-        "    delay 1\n"
-        "    if (count of message viewers) is 0 then\n"
-        "        make new message viewer\n"
-        "        delay 2\n"
-        "    end if\n"
-        f"    set selected mailboxes of message viewer 1 to {{{spec}}}\n"
-        "    delay 1\n"
-        "end tell\n"
-        'tell application "System Events"\n'
-        '    tell process "Mail"\n'
-        '        click (first menu item of menu "Mailbox" of menu bar 1 '
-        'whose name begins with "Delete Mailbox")\n'
-        "        delay 1\n"
-        "        if exists sheet 1 of window 1 then\n"
-        '            click button "Delete" of sheet 1 of window 1\n'
-        '            return "DELETED"\n'
-        "        end if\n"
-        '        return "NO_SHEET"\n'
-        "    end tell\n"
-        "end tell\n"
-    )
+    script = delete_dialog_script(spec, _as_literal(account) if account else None, _as_literal(name))
     try:
         proc = _run_osascript(script, timeout=45)
     except (subprocess.TimeoutExpired, FileNotFoundError):
@@ -617,7 +589,8 @@ def _gui_delete_mailbox(spec: str) -> tuple[bool, str | None]:
         if code in applescript.ACCESSIBILITY_DENIED:
             return False, "accessibility_denied"
         return False, stderr[:200]
-    return (proc.stdout or "").strip() == "DELETED", None
+    result = (proc.stdout or "").strip()
+    return (True, None) if result == "DELETED" else (False, result or "no_response")
 
 
 def delete_mailbox(source, account: str, path: str) -> dict:
@@ -716,7 +689,8 @@ def delete_mailbox(source, account: str, path: str) -> dict:
     if gone is False:
         # Tier 2: the deterministic path — Mail's own Delete Mailbox menu.
         # Only on a confirmed survivor: never drive the UI blind.
-        ui_ok, ui_error = _gui_delete_mailbox(spec)
+        ui_ok, ui_error = _gui_delete_mailbox(
+            spec, None if scheme == "local" else account, path)
         method = "ui"
         if ui_error == "accessibility_denied":
             return {"ok": False, "account": account, "path": path,
@@ -752,9 +726,9 @@ def delete_mailbox(source, account: str, path: str) -> dict:
             "code": "delete_failed",
             "error": (f"Mail still shows {path!r} after both the delete verb "
                       f"({swallowed or 'no error'}) and the UI path "
-                      f"({ui_error or 'ran without effect'}). On Exchange "
-                      "accounts this usually means a phantom folder the "
-                      "server never knew — remove it in Mail.app/OWA.")}
+                      f"({ui_error or 'ran without effect'}). Confirm the selected folder "
+                      "and Mail language. A stale or phantom Exchange folder "
+                      "may require server-side verification.")}
 
 
 def create_mailbox(source, account: str, path: str) -> dict:

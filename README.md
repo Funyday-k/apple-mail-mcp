@@ -23,6 +23,8 @@ python -m pip install https://github.com/Funyday-k/apple-mail-mcp/releases/downl
 
 **Upgrading to v3** — Change any client command using `email-mcp` or `apple-mail-mcp` to `apple-mailbox-mcp` in the new environment. Existing state under `~/.email-mcp` stays in place. The bulk server still runs with `python -m email_mcp.bulk_server`.
 
+**Development branch.** For [reviewed batch moves](docs/reference.md#batch-moves), install this checkout with `python -m pip install .` in a separate environment with Rust and Xcode Command Line Tools. These tools require a write-enabled standard server. The v3.0.0 downloads above predate them.
+
 ## Connect your MCP client
 
 Give the app launching the server Full Disk Access in **System Settings → Privacy & Security**, then restart it. Mail content returned to your MCP client is subject to that client's data policy.

@@ -1,4 +1,4 @@
-"""inputSchema snapshot for the 21-tool surface.
+"""inputSchema snapshot for the 25-tool surface.
 
 The snapshot checks properties, types, defaults, constraints and required
 fields for the standard server. Descriptions may evolve independently.
@@ -29,7 +29,7 @@ def _strip_descriptions(node):
 
 
 def _current_schemas(monkeypatch) -> dict:
-    """{tool name: inputSchema} for the full 21-tool surface."""
+    """{tool name: inputSchema} for the full 25-tool surface."""
     monkeypatch.delenv("EMAIL_MCP_READ_ONLY", raising=False)
     mcp = server._build_mcp_server()
     try:
@@ -51,7 +51,7 @@ def _render(schemas: dict) -> str:
 
 def test_input_schemas_match_snapshot(monkeypatch):
     current = _current_schemas(monkeypatch)
-    assert len(current) == 21  # +create_draft, additive 2026-08-02
+    assert len(current) == 25
     if not SNAPSHOT.exists():
         # The freeze must be self-defending: a deleted snapshot fails loudly
         # instead of silently re-freezing whatever the code now emits

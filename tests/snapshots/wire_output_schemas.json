@@ -1393,6 +1393,630 @@
     ],
     "type": "object"
   },
+  "mailbox_batch_apply": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "batch_size": {
+            "type": "integer"
+          },
+          "batches": {
+            "type": "integer"
+          },
+          "changed": {
+            "type": "integer"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "duplicates": {
+            "type": "integer"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "excluded_count": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mailbox": {
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ok": {
+            "const": true
+          },
+          "osascript_ms": {
+            "type": "integer"
+          },
+          "pending": {
+            "type": "integer"
+          },
+          "plan_id": {
+            "type": "string"
+          },
+          "refresh_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remaining": {
+            "type": "integer"
+          },
+          "scripts": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ok",
+          "plan_id",
+          "status",
+          "account",
+          "mailbox",
+          "destination",
+          "expires_at",
+          "count",
+          "excluded_count",
+          "duplicates",
+          "batches",
+          "batch_size",
+          "verified",
+          "pending",
+          "changed",
+          "remaining",
+          "last_error",
+          "osascript_ms",
+          "duration_ms",
+          "scripts",
+          "messages",
+          "next_offset",
+          "refresh_ok"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "mailbox_batch_plan": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "batch_size": {
+            "type": "integer"
+          },
+          "batches": {
+            "type": "integer"
+          },
+          "changed": {
+            "type": "integer"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "duplicates": {
+            "type": "integer"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "excluded_count": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mailbox": {
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ok": {
+            "const": true
+          },
+          "osascript_ms": {
+            "type": "integer"
+          },
+          "pending": {
+            "type": "integer"
+          },
+          "plan_id": {
+            "type": "string"
+          },
+          "refresh_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remaining": {
+            "type": "integer"
+          },
+          "scripts": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ok",
+          "plan_id",
+          "status",
+          "account",
+          "mailbox",
+          "destination",
+          "expires_at",
+          "count",
+          "excluded_count",
+          "duplicates",
+          "batches",
+          "batch_size",
+          "verified",
+          "pending",
+          "changed",
+          "remaining",
+          "last_error",
+          "osascript_ms",
+          "duration_ms",
+          "scripts",
+          "messages",
+          "next_offset",
+          "refresh_ok"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "mailbox_batch_restore": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "batch_size": {
+            "type": "integer"
+          },
+          "batches": {
+            "type": "integer"
+          },
+          "changed": {
+            "type": "integer"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "duplicates": {
+            "type": "integer"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "excluded_count": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mailbox": {
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ok": {
+            "const": true
+          },
+          "osascript_ms": {
+            "type": "integer"
+          },
+          "pending": {
+            "type": "integer"
+          },
+          "plan_id": {
+            "type": "string"
+          },
+          "refresh_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remaining": {
+            "type": "integer"
+          },
+          "scripts": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ok",
+          "plan_id",
+          "status",
+          "account",
+          "mailbox",
+          "destination",
+          "expires_at",
+          "count",
+          "excluded_count",
+          "duplicates",
+          "batches",
+          "batch_size",
+          "verified",
+          "pending",
+          "changed",
+          "remaining",
+          "last_error",
+          "osascript_ms",
+          "duration_ms",
+          "scripts",
+          "messages",
+          "next_offset",
+          "refresh_ok"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
+  "mailbox_batch_status": {
+    "anyOf": [
+      {
+        "additionalProperties": true,
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "batch_size": {
+            "type": "integer"
+          },
+          "batches": {
+            "type": "integer"
+          },
+          "changed": {
+            "type": "integer"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "duplicates": {
+            "type": "integer"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "excluded_count": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mailbox": {
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ok": {
+            "const": true
+          },
+          "osascript_ms": {
+            "type": "integer"
+          },
+          "pending": {
+            "type": "integer"
+          },
+          "plan_id": {
+            "type": "string"
+          },
+          "refresh_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remaining": {
+            "type": "integer"
+          },
+          "scripts": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ok",
+          "plan_id",
+          "status",
+          "account",
+          "mailbox",
+          "destination",
+          "expires_at",
+          "count",
+          "excluded_count",
+          "duplicates",
+          "batches",
+          "batch_size",
+          "verified",
+          "pending",
+          "changed",
+          "remaining",
+          "last_error",
+          "osascript_ms",
+          "duration_ms",
+          "scripts",
+          "messages",
+          "next_offset",
+          "refresh_ok"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ],
+        "type": "object"
+      }
+    ],
+    "type": "object"
+  },
   "mailbox_create": {
     "anyOf": [
       {

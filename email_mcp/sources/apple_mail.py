@@ -1051,7 +1051,7 @@ class AppleMailSource:
             }
         return out
 
-    def resolve_mailbox(self, account: str, name: str) -> tuple[int, str] | None:
+    def resolve_mailbox(self, account: str, name: str, *, unique: bool = False) -> tuple[int, str] | None:
         """(mailbox ROWID, url) for an exact decoded (account, slash-path)
         match — deliberately NOT search()'s LIKE heuristics. Fresh read-only
         connection: mailbox_create polls this for a just-created box."""
@@ -1061,11 +1061,40 @@ class AppleMailSource:
             rows = conn.execute("SELECT ROWID, url FROM mailboxes").fetchall()
         finally:
             conn.close()
-        for r in rows:
-            url = r["url"] or ""
-            if account_label(url) == account and mailbox_name(url) == name:
-                return int(r["ROWID"]), url
-        return None
+        matches = [(int(row["ROWID"]), row["url"]) for row in rows if row["url"]
+                   and account_label(row["url"]) == account and mailbox_name(row["url"]) == name]
+        if not matches or (unique and len(matches) != 1):
+            return None
+        return matches[0]
+
+    def move_locations(self, gmids: list[int], origin: int, target: int) -> list[dict]:
+        """Observe both ends of a move in one fresh, read-only SQLite snapshot."""
+        from ..domain.mail import mailbox as format_sender
+
+        if not gmids:
+            return []
+        date = "date_sent" if self._have("messages", "date_sent") else "date_received"
+        color = "COALESCE(m.flag_color,-1)" if self._have("messages", "flag_color") else "-1"
+        sql = f"""
+            SELECT m.ROWID AS rowid, m.mailbox AS mailbox_rowid, m.global_message_id AS gmid,
+                   m.read, m.flagged, {color} AS flag_color, m.{date} AS stamp,
+                   a.address, a.comment, s.subject, g.message_id_header,
+                   EXISTS(SELECT 1 FROM attachments t WHERE t.message=m.ROWID) AS has_attachment
+            {self._BASE_FROM}
+            JOIN message_global_data g ON g.ROWID=m.global_message_id
+            WHERE m.deleted=0 AND m.mailbox IN (?,?)
+            AND m.global_message_id IN ({",".join("?" * len(gmids))})
+        """
+        conn = _connect_readonly(self._index)
+        try:
+            rows = conn.execute(sql, [origin, target, *gmids]).fetchall()
+        finally:
+            conn.close()
+        return [dict(r, mid_header=(r["message_id_header"] or "").strip().strip("<>"),
+                     from_addr=format_sender(r["comment"], r["address"]),
+                     subject=r["subject"] or "",
+                     date=datetime.fromtimestamp(r["stamp"] or 0, timezone.utc).isoformat())
+                for r in rows]
 
     def locate_by_gmid(self, gmid: int, mailbox_rowid: int) -> int | None:
         """Move-verification outcome (b): find the reinserted row for a

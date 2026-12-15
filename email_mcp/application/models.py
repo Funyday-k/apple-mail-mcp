@@ -319,3 +319,29 @@ class DispatchSummary:
         if self.skipped is not None:
             out["skipped"] = self.skipped
         return out
+
+
+@dataclass(frozen=True)
+class BatchReport:
+    plan_id: str
+    status: str
+    account: str
+    mailbox: str
+    destination: str
+    expires_at: str
+    count: int
+    excluded_count: int
+    duplicates: int
+    batches: int
+    batch_size: int
+    verified: int
+    pending: int
+    changed: int
+    remaining: int
+    last_error: str | None
+    osascript_ms: int
+    duration_ms: int
+    scripts: int
+    messages: list[dict]
+    next_offset: int | None
+    refresh_ok: bool | None = None

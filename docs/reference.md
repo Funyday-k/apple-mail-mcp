@@ -40,7 +40,7 @@ Add to `~/.claude.json` (merge with whatever is already there) — point at the 
 }
 ```
 
-Restart Claude Code and run `/mcp`. `apple-mail` should appear with 21 tools
+Restart Claude Code and run `/mcp`. `apple-mail` should appear with 25 tools on main (21 in v3.0.0)
 across search, sending, scheduling, triage and diagnostics; the complete list
 is in [Tool reference](#tool-reference). With `EMAIL_MCP_READ_ONLY=1`, only
 the 11 non-mutating mail tools register.
@@ -106,7 +106,7 @@ root just to record health. `history_available` tells whether persistence
 worked; CLI `doctor` reads this history without changing it. History contains
 host candidates, status and timestamps, never message content.
 
-## macOS Automation (needed only for `refresh_mail`)
+## macOS Automation for refresh and mailbox changes
 
 `refresh_mail` nudges Mail.app to fetch new messages via AppleScript. This requires a second permission, separate from Full Disk Access:
 
@@ -352,7 +352,7 @@ the state configuration and tells you to replace it with
 
 ## Tool reference
 
-All 21 tools return JSON-friendly objects. apple-mailbox-mcp never opens Mail's own
+All tools return JSON-friendly objects. apple-mailbox-mcp never opens Mail's own
 database writable: mailbox changes go through Mail.app. “Read-only mode” is
 about mail mutation, not absolute filesystem purity—`search_emails` may
 incrementally maintain the private FTS index, `get_attachment` materialises a
@@ -389,6 +389,10 @@ MCP wire revisions too, so existing stdio registrations do not need to change.
 | `schedule_email(to, subject, body, send_at, cc?, bcc?, attachments?, from_identity?, in_reply_to?, references?)` | Compose and durably freeze now. Pass the original's RFC `Message-ID` header (from `get_email`'s `message_id_header`, not its local `id`) as `in_reply_to`, and the original's `References` chain as `references`; the composer appends the parent id itself. Long Message-IDs are folded, never RFC 2047 encoded. Exchange identities can schedule server-side; other identities use the local background dispatcher. Returns `{ok, id, send_at, message_id, ...}`. |
 | `list_scheduled(state?, limit?)` | The "Send Later mailbox": pending / sending / sent / failed / cancelled. If an on-disk record is corrupt or incomplete, returns healthy records plus `{ok: false, code: "spool_integrity", integrity: ...}` instead of a false empty list. |
 | `cancel_scheduled(id)` | Cancel a pending scheduled message (sent/mid-flight cannot be recalled). While another process is arming the record (`schedule_email` in flight) or reconciling it (the dispatcher), the call is refused with `{ok: false, code: "spool_busy"}` and must be repeated; it never reports `cancelled` while a deferred draft may still be armed. If the Exchange revoke fails, the refusal carries `graph_draft_id` so you can discard the draft in Outlook/OWA. |
+| `mailbox_batch_plan` | Freeze a filtered archive or move selection and preview the first page. |
+| `mailbox_batch_apply` | Apply one reviewed selection or resume unattempted work. |
+| `mailbox_batch_status` | Inspect the plan and compare current locations and flags. |
+| `mailbox_batch_restore` | Prepare a separate, reviewable reverse move. |
 | `triage_plan(filters..., actions)` | Stage a mailbox operation: same filters as `search_emails` + a list of dispositions. Mutates nothing; returns `{plan_id, count, summary, messages}` for review. |
 | `triage_plan_delete(filters...)` | Stage a Trash move through the separate destructive door and tighter 50-message cap; still mutates nothing until apply. |
 | `triage_apply(plan_id, exclude_ids?)` | Apply the retained messages from a reviewed plan and verify their state. Excluded envelope IDs remain untouched. Per-message failures are data. |
@@ -487,6 +491,70 @@ database:
   remove the obsolete dispatcher agent (`com.paris.email-mcp-dispatcher`), so
   upgrading never leaves two dispatchers ticking over the same spool.
 
+## Batch moves
+
+These four tools are available on the development branch in write-enabled
+standard sessions. The bulk server has no write access. A plan and an apply
+are separate calls. Here is an example input for `mailbox_batch_plan`.
+
+```json
+{
+  "account": "ACCOUNT_UUID",
+  "mailbox": "Inbox",
+  "action": "archive",
+  "sender_exact": "jobs@example.org",
+  "subject_prefix": "Job ",
+  "subject_contains": ["Completed"],
+  "subject_excludes": ["Warning"],
+  "older_than_days": 30,
+  "has_attachment": false
+}
+```
+
+Use the exact folder path from `list_mailboxes`. Archive resolution requires
+one recognized folder in that account (for example Archive, 存档 or 封存).
+For other names use `action="move_to"` and an explicit `destination` in the
+same account. For deletion use the existing capped `triage_plan_delete`.
+
+- Supply message `ids`, an exact sender address, a subject prefix or a list
+  of required terms. Terms match literally without regard to case. All
+  required terms must match. Any excluded term disqualifies a message.
+- Read, unflagged messages are the default. Use `unread` and `flagged`
+  independently. Each takes false, true or null (either). An explicit ID
+  list must be unique and every ID must satisfy the guards. Missing or
+  ambiguous message identities invalidate the selection.
+- `after` is inclusive and `before` exclusive. Use ISO timestamps with
+  timezone offsets. Age is measured in full 24-hour periods.
+- Up to 2,000 messages per plan. Each logical batch respects the lower of
+  200 and `EMAIL_MCP_TRIAGE_MAX`. The initial preview shows 20 messages.
+  Use `mailbox_batch_status(plan_id, offset, limit)` for additional pages
+  (up to 200). Check the destination and count before applying.
+- `mailbox_batch_apply(plan_id)` journals the IDs before each script and
+  rechecks identities, folders, read flags, active flag colors and attachment
+  indicators. Exchange uses individual moves in scripts of at most 25.
+  Local folders support grouped moves up to 50. Other accounts use tens.
+  Allow sufficient client timeout for large selections.
+- After a disconnect, call `mailbox_batch_status` first. A live owner
+  blocks concurrent apply. Use `resume=true` on apply for unattempted
+  messages in an unexpired plan. A pending or duplicate identity stops
+  resumption. Refresh, inspect and prepare a new selection if necessary.
+  The default plan lifetime is ten minutes. Plan records are retained
+  for up to seven days before lazy cleanup.
+- For a later check use `mailbox_batch_status(plan_id, refresh=true)`.
+  `refresh_ok` describes Mail's fetch request. A local verification is
+  not proof of remote server persistence. Check `verified == count` and
+  zero `pending`, `changed`, `duplicates` and `remaining`. Late changes to
+  a completed selection produce `drift`. Duplicate identities are never
+  deleted automatically.
+- `mailbox_batch_restore(plan_id)` requires a completed, unchanged move
+  and produces a new reverse plan. Review and apply that new ID to move
+  the messages back. It never deletes messages or reverses other actions.
+
+Empty folder deletion checks the account, selected folder, message count,
+child count and confirmation text before confirming the Mail UI fallback.
+It recognizes English, Simplified Chinese and Traditional Chinese menus.
+Unknown dialogs and ambiguous paths require manual attention.
+
 ## Triage (`triage_plan` / `triage_apply` / `mailbox_create` / `mailbox_delete`)
 
 `triage_plan` uses the same SQLite filters as `search_emails` and saves a
@@ -496,8 +564,8 @@ batches through Mail and checks the results against the index.
 
 - Dispositions: `move_to` (same-account; target must exist), `mark_read`,
   `mark_unread`, `flag` (color 0-6), `unflag`, `delete` (Mail's own delete
-  verb → that account's Trash; nothing is erased permanently). No `archive`
-  verb — that's `move_to` with your archive mailbox.
+  verb → that account's Trash; nothing is erased permanently). Use `mailbox_batch_plan` for automatic
+  archive resolution, or `move_to` with an explicit archive mailbox.
 - **Plan/apply is two calls by design** — review the returned plan before
   applying. Plans live in `~/.email-mcp/plans/` (0700), expire after 10 min,
   cap at 200 messages (larger selections are rejected, never truncated).

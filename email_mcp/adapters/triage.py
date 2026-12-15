@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from .. import config, triage
 from ..application.models import (
+    BatchReport,
     MailboxCreateResult,
     MailboxDeleteResult,
     TriageApplyResult,
@@ -11,6 +12,13 @@ from ..application.models import (
 
 
 class AppleMailTriageGateway:
+    def batch(self, source, operation: str, **kwargs) -> BatchReport:
+        from .. import mail_batches
+
+        handler = {"plan": mail_batches.create, "apply": mail_batches.apply,
+                   "status": mail_batches.status, "restore": mail_batches.restore}[operation]
+        return BatchReport(**handler(source, **kwargs))
+
     def plan_cap(self) -> int:
         return config.triage_max_messages()
 

@@ -38,7 +38,7 @@ Dependencies point inward:
 1. `email_mcp.domain` contains provider-neutral records, errors, event types,
    error codes, and the mailbox-source protocol. It imports no application,
    MCP, macOS, network, process, database, or filesystem implementation.
-2. `email_mcp.application` contains the 21 public tool use cases, the
+2. `email_mcp.application` contains the public tool use cases, the
    scheduled-delivery worker, and their outbound port protocols. It imports
    only the domain and Python's standard library.
 3. `email_mcp.adapters` implements those ports using the existing Apple Mail,
@@ -111,10 +111,11 @@ knows spool files, identities, transports, Graph, and macOS notifications.
 
 ## Stable compatibility surface
 
-This refactor changes internal ownership, not the public product:
+The standard server on main exposes 25 tools in write-enabled sessions.
 
-- all 21 tool names and the 11-tool read-only surface remain unchanged;
-- input and output JSON Schemas remain frozen;
+- the original 21 tool names and schemas and the 11-tool read-only surface remain unchanged
+- four batch tools share the triage gateway and an owner lock per plan
+- the separate Rust-backed bulk server remains read-only
 - legacy JSON text and MCP 2 structured results remain identical;
 - error codes and envelope behavior remain unchanged;
 - established imports from `email_mcp.server`, `email_mcp.sources.base`,

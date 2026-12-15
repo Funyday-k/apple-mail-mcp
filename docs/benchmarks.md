@@ -17,3 +17,17 @@ The timed portion excludes process startup, client comparison, model inference a
 [Run the same workload](bulk-reads.md#benchmark) with the [benchmark client](../tools/benchmark_bulk.py).
 It compares the two servers in the same installation. The published numbers above
 refer to the original measurements and can differ from a new run.
+
+## Batch move checks on main
+
+Run `python tools/benchmark_moves.py` from a development checkout with
+the test dependencies installed. It creates synthetic indexes in temporary
+directories and replaces the Apple event handler with a fixture. It checks
+1, 10, 25, 50, 100, 200, 769 and 816 messages and reports script counts,
+planning time and execution time. The timing excludes Mail and Exchange.
+
+For 769 messages the current Exchange strategy plans four batches in one
+call and executes 31 scripts in one apply. Each script moves messages
+individually. A pilot using one grouped Exchange event showed duplicate
+local records after synchronization. The grouped path is disabled for
+Exchange. No production speedup is claimed from the synthetic timings.
