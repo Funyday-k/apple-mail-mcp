@@ -1,5 +1,4 @@
-"""create_draft — intent handed back, never executed (docs/draft-design.md,
-panel decision 2026-08-02).
+"""create_draft files a draft for the user without sending it.
 
 The policy table: the declared-lane refusal (never a fallback), the
 three-legged acceptance readback, the founding-bug assertion on OUR bytes

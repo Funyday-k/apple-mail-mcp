@@ -30,7 +30,7 @@ A stamp is only ever placed on confirmed evidence. Errors, unreadable
 files and unanswered identities DEFER a doc — absence of evidence must
 never read as evidence of absence.
 
-Design points (docs/v0.8-concept.md, movement 1):
+Index design:
   * Apple's store is never written. Bodies come from .emlx first; where
     Mail never downloaded one (a .partial.emlx ceiling the crawler
     cannot raise — first-user body-gap report, 2026-08-06), backfill()

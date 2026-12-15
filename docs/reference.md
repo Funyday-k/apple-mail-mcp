@@ -394,13 +394,11 @@ MCP wire revisions too, so existing stdio registrations do not need to change.
 
 ## Drafts (`create_draft`)
 
-Files a draft in the identity's own Drafts folder — **and stops.** The
-tool has no way to send it: no send verb, no promote path, no fallback
-(for a draft the location IS the artifact; docs/draft-design.md). The
-draft is created server-side, so it appears in Mail.app, Outlook web and
-the phone, ready for you to edit and send from any client. Composition
-uses the same Outlook-safe composer as `send_email` — never Mail.app's
-scripted compose, which corrupts drafts at rest (security-posture §2.12).
+`create_draft` saves the message to the selected identity’s Exchange Drafts
+folder. You can edit and send it from Mail, Outlook or your phone. The tool
+cannot send the draft or fall back to another account. It uses the same MIME
+composer as `send_email` because Mail’s scripted compose path can save a
+draft to the wrong account ([archived security review, §2.12](https://github.com/Funyday-k/apple-mail-mcp/blob/v2.0.0/docs/security-posture.md#212-closed-by-lane-rejection--applescript-draft-save-is-silent-cross-account-egress)).
 
 Drafts are a **declared, per-identity capability**: `drafts = "graph"`
 plus a `[name.graph]` block (Microsoft/Exchange mailboxes — CERN, o365,
@@ -486,13 +484,10 @@ database:
 
 ## Triage (`triage_plan` / `triage_apply` / `mailbox_create` / `mailbox_delete`)
 
-Mailbox management as **selection × disposition** (design + measurements:
-`docs/triage-design.md`): SELECT messages via the same SQLite filters as
-`search_emails` → freeze them + the dispositions into a reviewable **plan**
-(nothing mutates) → `triage_apply` runs ONE batched AppleScript addressing
-each message by its Envelope Index ROWID (keyed lookup, 0.16 s in a
-72k-message mailbox — measured, vs 85.6 s for name-based scans) → the same
-index verifies the mutations landed (write-through ≤2 s).
+`triage_plan` uses the same SQLite filters as `search_emails` and saves a
+plan for review without changing any messages. After review, `triage_apply`
+addresses each message by its Envelope Index ROWID, applies the changes in
+batches through Mail and checks the results against the index.
 
 - Dispositions: `move_to` (same-account; target must exist), `mark_read`,
   `mark_unread`, `flag` (color 0-6), `unflag`, `delete` (Mail's own delete

@@ -1,4 +1,4 @@
-"""Destructive work as data (concept primitive 3, docs/v0.11-clean-concept.md).
+"""Plans for previewing and executing destructive actions.
 
 One Action algebra, computed once, consumed twice:
 

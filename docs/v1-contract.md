@@ -1,11 +1,9 @@
-# email-mcp v1 contract — promises in writing
+# Standard server protocol contract (v1)
 
-*Frozen 2026-07-30 on branch `v0.10`, per `docs/v1-roadmap.md` §1 ("the
-contract — design FIRST"). This document states what every tool promises on
-the wire: shapes, codes, idempotency, caps, and the audit record of it all.
-It is written BEFORE the ledger so the permanent record is built against a
-designed surface, not today's mixed outputs. Compatibility policy: additive
-only after v1.0 — breaking = v2 (§8).*
+This contract covers the standard server’s 21 tools, including response
+formats, error codes, retries, limits and audit records. The protocol version
+is independent of the package release. The [bulk server](bulk-reads.md)
+exposes four separate read-only tools.
 
 Sections: 1 scope + conformance table · 2 envelope semantics · 3 the one
 error-code namespace · 4 idempotency + retry · 5 caps + TTLs · 6 audit event
@@ -56,7 +54,7 @@ Conformance is staged deliberately:
 | 18 | `triage_apply` | W | `{ok: true, status, planned, acted, failures[], verified, pending[], …}` — per-message failures are data | `{ok: false, code, error}` | belt (carries `operation_id: plan_id`); audit `plan_finish` via plans.finish | **v0.10** |
 | 19 | `mailbox_create` | W | `{ok: true, existed, applescript, index_verified, mail_verified, warning}` | `{ok: false, code, error}` | audit `mailbox_create` event (created only) | **v0.10** |
 | 20 | `mailbox_delete` | W | `{ok: true, existed, deleted, mail_verified, method?, warning}` | `{ok: false, code, error}` (incl. the literal-only codes, §3.1) | audit `mailbox_delete` event (issued only) | **v0.10** |
-| 21 | `create_draft` | W | `{ok: true, draft_id, message_id, to, cc, subject, folder, account}` — files our composer's MIME into the identity's own Drafts via Graph, NEVER sends (docs/draft-design.md); verified by three-legged readback (isDraft / our internetMessageId / the drafts folder) | `{ok: false, code, error}` — `draft_unsupported` when the identity declares no drafts lane (no fallback, ever) | **new at 2026-08-02** (additive, §8) — audit `draft` event on both terminals | born conformant |
+| 21 | `create_draft` | W | `{ok: true, draft_id, message_id, to, cc, subject, folder, account}` — files our composer's MIME into the identity's own Drafts via Graph, never sends; verified by three-legged readback (isDraft / our internetMessageId / the drafts folder) | `{ok: false, code, error}` — `draft_unsupported` when the identity declares no drafts lane (no fallback, ever) | **new at 2026-08-02** (additive, §8) — audit `draft` event on both terminals | born conformant |
 
 The three formerly bare-**list** tools (4–6) were the only v0.10 tools whose
 conformance was deferred: their old output shape was an array, so a failure

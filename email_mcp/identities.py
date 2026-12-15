@@ -29,11 +29,8 @@ _KNOWN_FIELDS = {
 # (default, universal) or Exchange-side deferred send via Microsoft Graph.
 _EXECUTORS = {"launchd", "graph"}
 
-# Draft-filing lanes an identity may DECLARE (never inferred, never
-# fallen back to — for a draft the location IS the artifact, see
-# docs/draft-design.md, panel decision 2026-08-02). "none" refuses with
-# a fix; "graph" files our composer's MIME into Exchange's Drafts. An
-# enum so "gmail" stays addable without a breaking change.
+# Require an explicit draft destination. Falling back could expose the
+# draft to another account. "none" refuses and "graph" uses Exchange Drafts.
 _DRAFT_LANES = {"none", "graph"}
 
 

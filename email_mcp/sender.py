@@ -297,14 +297,11 @@ def create_draft(
 ) -> DraftResult:
     """File a draft in the identity's own Drafts folder — and stop.
 
-    Intent handed back, never executed (docs/draft-design.md): our
-    composer's bytes go to the DECLARED drafts lane or nowhere — no
-    fallback, ever, because for a draft the location IS the artifact
-    (a fallback that files elsewhere may publish the body to a third
-    party — security-posture §2.12). No allowlist check (nothing
-    transmits; the ledger still records recipients at the tool layer)
-    and no Bcc-to-self (a human will edit and send this; Exchange
-    populates Sent Items natively)."""
+    Only the declared drafts lane may receive the composer's bytes.
+    A fallback could expose the body to another account. No recipient
+    allowlist check applies because the draft is never sent here. The tool
+    still records recipients in the audit ledger. Exchange populates
+    Sent Items when the user sends the message, so omit Bcc-to-self."""
     ident = identities.get(from_identity)
     if ident.drafts != "graph":
         raise SendError(

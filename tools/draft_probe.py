@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apple Mail draft-fidelity probe — Lane A of docs/draft-design.md.
+"""Apple Mail draft-fidelity probe.
 
 Answers ONE question against the real Mail.app: does AppleScript's
 scripted-compose path (`make new outgoing message … save`) store a
@@ -12,7 +12,7 @@ through the Envelope Index (read-only, as always).
 
 The machine half ends at dumping the STORED bytes for inspection; the
 human half — send the draft by hand from Mail.app to an Outlook
-recipient, record the verdict in docs/draft-design.md — is printed as
+recipient, record the verdict with the probe results — is printed as
 next steps.  USER-RUN, like tools/graph_probe.py; never executed by the
 test suite.
 """
@@ -237,7 +237,7 @@ def main(argv=None):
              "HAND to the Outlook recipient.")
         info("  3. Check the rendering in Outlook (body present, paragraphs "
              "intact).")
-        info("  4. Record the verdict in docs/draft-design.md.")
+        info("  4. Record the verdict with the probe results.")
     elif verdict["composed"]:
         info("note: the compose script ran — a probe draft may exist in "
              "Mail's Drafts even though verification failed; check by hand.")

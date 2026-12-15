@@ -1,13 +1,9 @@
-# W3 — the v1.0-rc programme
+# Standard server release checks
 
-*Written 2026-07-31 on branch `v0.11`. The fourth movement of
-`docs/v1-roadmap.md` ("the RC — claims that survive repetition"),
-executed against the frozen surface of `docs/v1-contract.md`. This
-document is the plan `tools/rc_runner.py` runs: each phase names its
-lane, its acceptance criterion, and whether a human is in the loop. It
-is the thing to read before an RC pass and the thing to update when a
-phase's meaning changes — the runner's `PLAN` table mirrors it and the
-suite asserts the two agree.*
+[The RC runner](../tools/rc_runner.py) follows the 19 phases below to check
+the [standard server contract](v1-contract.md). Each phase specifies its
+environment, acceptance criteria and any manual steps. Keep this table in
+sync with the runner’s `PLAN` registry. The test suite checks that they agree.
 
 Sections: 1 the two lanes · 2 the Sentinel · 3 the phases P01–P19 ·
 4 running it · 5 what "passed" means.
@@ -95,7 +91,7 @@ PENDING rather than inventing a verdict).
 | **P06** | send | both | auto | A self-only send delivers on each lane and its Message-ID is found in the store afterwards. Both lanes, because delivery is the one claim a fake store cannot make. |
 | **P07** | schedule via launchd, then cancel | sandbox | auto | `schedule_email` freezes a spool entry; the dispatcher agent ticks and delivers it; a second entry is cancelled with `cancel_scheduled` and lands in `cancelled/` with its manifest intact. |
 | **P08** | schedule via graph | prod | auto | A Graph-executor schedule lands as a deferred draft in the real tenant (`PidTagDeferredSendTime`), and cancelling removes it cleanly. Prod-only: there is no sandbox tenant. |
-| **P09** | lid-closed delivery | prod | **MANUAL** | A scheduled send delivers with the lid closed, within the tolerance documented in `docs/transport-design.md`. Evidence: the delivery timestamp and the time the lid went down. |
+| **P09** | lid-closed delivery | prod | **MANUAL** | Check delivery with the lid closed. Compare the delivered message’s Date header with the scheduled UTC time and record when the lid closed. |
 | **P10** | triage plans | sandbox | auto | Plan → apply for move and flag, verified against the store (not against the tool's own report), and the audit event carries the plan's summary line — the one that must outlive plan GC. |
 | **P11** | trash plan | sandbox | auto | `triage_plan_delete` → apply lands exactly the planned messages in Trash, verified against the store; nothing outside the plan moves. |
 | **P12** | audit inspection | both | auto | Exactly **one** audit event per mutation this run performed, no more and no fewer, and every event threads to its `operation_id` — the plan ids, spool ids and Message-IDs minted earlier in the pass are all findable in one `audit` call. |
@@ -260,7 +256,7 @@ read*:
 **S3** (2026-08-02) binds the prod lane P08, P09, P14, P17 — and adds
 **P19 "drafts"**, a phase this plan predates: tool #21 (`create_draft`,
 shipped 2026-08-02) files our composer's MIME into the identity's own
-Drafts via the Graph lane and never sends (`docs/draft-design.md`). Its
+Drafts via the Graph lane and never sends. Its
 automated half proves the filing — the three-legged readback (isDraft /
 our internetMessageId / the drafts folder) re-read through the shipped
 seams, plus the stored parts base64, because OWA's editor mangles

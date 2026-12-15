@@ -1,7 +1,6 @@
 """The managed state tree (~/.email-mcp) as a capability, not a convention.
 
-Concept primitive 1 of docs/v0.11-clean-concept.md — every path policy for
-the state root lives HERE, once:
+This module defines all path policies for the state root:
 
     State.resolve() -> Resolved | Refused(reason)   # pure and total
     Resolved.reader() -> StateReader                # path questions only

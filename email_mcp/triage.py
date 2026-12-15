@@ -1,12 +1,8 @@
 """Triage: mailbox management as selection × disposition.
 
-Pipeline (see docs/triage-design.md — every number below was measured on
-the live store): SELECT via the existing SQLite read layer → PLAN frozen
-to disk → ACT in batched AppleScript sub-scripts of _CHUNK_SIZE messages,
-each addressed as `«class mssg» id <ROWID>` (0.16 s keyed lookup vs
-85.6 s for a whose-scan in a 72k mailbox — Mail's AppleScript object id
-IS the Envelope Index ROWID) → VERIFY by re-reading the index
-(write-through ≤2 s).
+Select messages in SQLite and save a plan to disk. Apply the plan in
+AppleScript batches of _CHUNK_SIZE messages, using each Envelope Index
+ROWID as the Mail object ID. Re-read the index to verify the changes.
 
 The Envelope Index is never opened writable; all mutations go through
 Mail.app itself, which owns server sync (EWS/IMAP alike).

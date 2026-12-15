@@ -1,18 +1,14 @@
-# Graph deferred-send probe — the v0.8 M2 gate (G0)
+# Test deferred delivery with Microsoft Graph
 
-*Operational note, 2026-07-29. Companion to `docs/v0.8-concept.md`
-(movement 2) and `docs/transport-design.md`. The probe itself is
-`tools/graph_probe.py` — self-contained stdlib Python, zero imports from
-`email_mcp`, runnable on any machine.*
+[The probe](../tools/graph_probe.py) uses only the Python standard library.
+Phase A creates a test draft and attempts to remove it. Phase B sends a real message.
 
 ## What it proves
 
-v0.8's "durable schedules" movement hands a frozen message to Exchange as a
-draft carrying **PidTagDeferredSendTime** (Graph
-`singleValueExtendedProperties`, id `SystemTime 0x3FEF`), so Exchange — not
-launchd on a possibly-sleeping Mac — transmits it at the deferred time. That
-whole design stands on three tenant-controlled capabilities that no document
-can confirm, only a live call can:
+The Graph executor sets **PidTagDeferredSendTime** on an Exchange draft
+using `singleValueExtendedProperties` with ID `SystemTime 0x3FEF`. Exchange
+can then deliver the message while the Mac sleeps. The probe checks three
+capabilities on your tenant.
 
 1. **Delegated device-code sign-in works** for a mailbox on this tenant with
    `Mail.ReadWrite` + `Mail.Send` + `offline_access` (offline_access is what
@@ -25,10 +21,9 @@ can confirm, only a live call can:
    reads the same timestamp back. Tenants can silently strip or reject
    extended MAPI properties; the round-trip is the proof they didn't.
 
-Phase A (the default) proves exactly those three and **deletes its draft** —
-nothing is ever sent, the mailbox ends the run untouched. Phase A therefore
-reports `deferred_send_honored: "untested"`: a stored property is necessary
-but not sufficient; only a real send proves Exchange *acts* on it.
+Phase A runs by default. It sends no mail. Check for a cleanup warning
+and remove the test draft manually if necessary. The result shows
+`deferred_send_honored: "untested"` until you test delivery.
 
 Phase B (`--live`) repeats the sequence with the deferred time ~3 minutes
 out, then `POST …/send`. The final verdict field is deliberately left to a
@@ -115,20 +110,10 @@ and exits 0 for YES, 1 for NO:
 - A failed Phase-A run tries to delete its draft anyway; if cleanup fails
   you'll see a stderr warning — remove the probe draft from Drafts by hand.
 
-## What YES / NO means for v0.8 (stage S7)
+## Choosing an executor
 
-- **YES** → S7 builds the Graph executor per the plan's M2 architecture:
-  `email_mcp/graph.py` (device login + token cache +
-  `create_deferred_draft`), `executor = "graph"` as an *identity*
-  capability, schedule/cancel/dispatcher reconcile paths, launchd as
-  fallback. The probe's tenant + client id go straight into
-  `identities.toml` under `[cern.graph]`.
-- **NO** → S7 becomes S7′, a documentation closure: no Graph code lands,
-  `docs/transport-design.md` and the reference gain a dated "not possible on
-  this tenant, and here is the verdict that proves it" note, and the launchd
-  spool remains the sole executor — schedules stay honest about requiring
-  the Mac awake. A NO costs v0.8 nothing else; every other movement is
-  independent of this gate.
-
-Keep the verdict JSON either way — it is the evidence the S7/S7′ decision
-cites.
+Use `executor = "graph"` for an identity only after confirming delayed delivery
+in Phase B. A Phase A pass alone verifies that Exchange stores the property.
+If the probe fails or delivery happens immediately, keep the local `launchd`
+executor and make sure the Mac is awake at the scheduled time.
+See the [standard server reference](reference.md) for scheduling and recovery.

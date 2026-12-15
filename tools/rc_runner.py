@@ -199,8 +199,8 @@ PLAN: tuple[PhaseSpec, ...] = (
               "a Graph-executor schedule lands as a deferred draft and is "
               "cancelled cleanly"),
     PhaseSpec("P09", "lid-closed delivery", PROD,
-              "a scheduled send delivers with the lid closed, within the "
-              "tolerance documented in the transport design", manual=True),
+              "compare the delivered Date header with the scheduled UTC time "
+              "and record when the lid closed", manual=True),
     PhaseSpec("P10", "triage plans", SANDBOX,
               "plan → apply (move + flag) verified against the store, and "
               "the audit event carries the plan's summary line"),
@@ -2237,7 +2237,7 @@ def _p12_audit_inspection(ctx: Context) -> None:
 # prompt; a bound manual body returns that gate's verdict, so an
 # unattended pass still ends PENDING — never invented. P19 is the phase
 # the plan predates: tool #21 (create_draft, 2026-08-02) files intent
-# back to the human and never sends (docs/draft-design.md).
+# back to the human and never sends.
 
 # The two shipped agents P17 re-bootstraps. PROD_LABELS also carries the
 # v0.9 legacy label, which is P15's sandbox business — resurrecting it
@@ -2566,7 +2566,7 @@ def _p17_teardown(ctx: Context) -> None:
 # graph.draft_receipt for the three acceptance legs, plus the stored
 # MIME ($value) for the transfer encoding — OWA's editor mangles
 # quoted-printable soft breaks when loading a MIME-created draft
-# (measured 2026-08-02, draft-design.md round 1), so the parts must be
+# (measured 2026-08-02), so the parts must be
 # base64 AT REST, not merely in what the composer handed over.
 _DRAFT_READBACK_PROBE = '''\
 """P19 probe: what the tenant stores for one filed draft."""
