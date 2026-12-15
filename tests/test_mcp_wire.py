@@ -133,7 +133,10 @@ def test_bare_invocation_completes_a_real_initialize_handshake(
         return init
 
     init = _talk(_server_env(tmp_path, mail_fixture), body)
-    assert sdk_attr(init, "serverInfo", "server_info").name == "apple-mail"
+    from email_mcp import __version__
+
+    info = sdk_attr(init, "serverInfo", "server_info")
+    assert (info.name, info.version) == ("apple-mail", __version__)
     assert sdk_attr(init, "protocolVersion", "protocol_version")
     assert init.capabilities.tools is not None
 

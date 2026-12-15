@@ -12,11 +12,12 @@ from typing import Any, Literal
 from mcp.server import MCPServer
 from mcp.types import ToolAnnotations
 
+from . import __version__
 from .bulk_cache import open_cache
 from .bulk_index import ALL, BODY, EXTRA, INDEX, META, Folder
 from .sources.apple_mail import AppleMailSource
 
-server = MCPServer("apple-mail-bulk", log_level="WARNING")
+server = MCPServer("apple-mail-bulk", version=__version__, log_level="WARNING")
 READ = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
 MAX_BYTES = 6_000_000
 

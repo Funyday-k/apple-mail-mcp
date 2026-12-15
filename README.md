@@ -2,7 +2,7 @@
 
 **Search and summarize local Apple Mail with Python and Rust.** Read thousands of messages in batches, inspect attachment types, and check what changed since the last scan.
 
-**3 calls in 1.51 seconds**, down from 114 calls in 29.80 seconds. On an Apple Silicon Mac, we read metadata for 4,986 messages and retrieved both plain text and HTML for 195 of them. With a warm cache the same task took **1.18 seconds**. Times are medians of three runs. [Benchmark and limits](docs/benchmarks.md)
+**3 calls in 1.51 seconds**, down from 114 calls in 29.80 seconds. In the v2.0.0 benchmark on an Apple Silicon Mac, we read metadata for 4,986 messages and retrieved both plain text and HTML for 195 of them. With a warm cache the same task took **1.18 seconds**. Times are medians of three runs. [Benchmark and limits](docs/benchmarks.md)
 
 ## Install on macOS
 
@@ -11,17 +11,17 @@ Open Mail and let it sync. Use a dedicated environment with Python 3.11–3.14. 
 ```sh
 python3 -m venv "$HOME/.venvs/apple-mail-mcp"
 source "$HOME/.venvs/apple-mail-mcp/bin/activate"
-python -m pip install https://github.com/Funyday-k/apple-mail-mcp/releases/download/v2.0.0/apple_mailbox_mcp-2.0.0-cp311-abi3-macosx_26_0_arm64.whl
+python -m pip install https://github.com/Funyday-k/apple-mail-mcp/releases/download/v3.0.0/apple_mailbox_mcp-3.0.0-cp311-abi3-macosx_26_0_arm64.whl
 apple-mailbox-mcp --version
 ```
 
 On Intel or earlier macOS, install stable Rust and Xcode Command Line Tools. Replace the wheel installation line above with this source build.
 
 ```sh
-python -m pip install https://github.com/Funyday-k/apple-mail-mcp/releases/download/v2.0.0/apple_mailbox_mcp-2.0.0.tar.gz
+python -m pip install https://github.com/Funyday-k/apple-mail-mcp/releases/download/v3.0.0/apple_mailbox_mcp-3.0.0.tar.gz
 ```
 
-To install the current development branch, run `python -m pip install .` from a checkout with the source build tools above. It installs only `apple-mailbox-mcp`. Update existing client commands to point to this executable. The published v2.0.0 assets retain their original entry points.
+**Upgrading to v3** — Change any client command using `email-mcp` or `apple-mail-mcp` to `apple-mailbox-mcp` in the new environment. Existing state under `~/.email-mcp` stays in place. The bulk server still runs with `python -m email_mcp.bulk_server`.
 
 ## Connect your MCP client
 

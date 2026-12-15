@@ -3,7 +3,7 @@ import sqlite3
 
 import pytest
 
-from email_mcp import bulk_index, bulk_server as api
+from email_mcp import __version__, bulk_index, bulk_server as api
 from email_mcp.bulk_cache import open_cache
 from email_mcp.bulk_index import AppleMailSource
 
@@ -187,7 +187,9 @@ def test_wire_only_exposes_bulk_reads(mail_fixture, tmp_path):
                  "APPLE_MAIL_BULK_CACHE": str(tmp_path / "isolated"), "EMAIL_MCP_READ_ONLY": "0"},
         )
         async with stdio_client(params) as (r, w), ClientSession(r, w) as session:
-            await session.initialize()
+            init = await session.initialize()
+            info = sdk_attr(init, "serverInfo", "server_info")
+            assert (info.name, info.version) == ("apple-mail-bulk", __version__)
             tools = (await session.list_tools()).tools
             assert {t.name for t in tools} == {
                 "mailbox_changes", "mailbox_overview", "search_emails_bulk", "get_emails_bulk",
