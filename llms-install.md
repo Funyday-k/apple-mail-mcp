@@ -1,16 +1,10 @@
-# Installing apple-mail-mcp (for AI agents)
+# Apple Mail MCP installation for agents
 
-Requirements: macOS with Mail.app configured. Python is not required separately when using uv.
+Use the [fork installation guide](README.md#install-on-macos) and the assets from [v2.0.0](https://github.com/Funyday-k/apple-mail-mcp/releases/tag/v2.0.0). The upstream PyPI distribution has the same package name. Use a separate environment and an explicit release URL.
 
-1. Ensure the host terminal has Full Disk Access (System Settings > Privacy & Security > Full Disk Access). This cannot be granted programmatically; ask the user to toggle it, then restart the terminal.
-2. Install and run setup:
-   uvx apple-mailbox-mcp setup
-3. Register the server with the MCP client. Command: `uvx`, args: `["apple-mailbox-mcp"]`, transport: stdio.
-   Claude Code: claude mcp add --transport stdio --scope user apple-mail -- uvx apple-mailbox-mcp
-4. Verify: uvx apple-mailbox-mcp status
-   All checks green means ready. The doctor tool inside the server reports the same with fixes per red line.
+1. Confirm macOS, Mail setup, Python 3.11–3.14 and the wheel platform. Source builds require a recent stable Rust toolchain and Xcode Command Line Tools.
+2. Check the downloaded asset against SHA256SUMS. Run the environment's `apple-mailbox-mcp --version` and verify `2.0.0`. Test the native import with `python -c "from email_mcp import _mail_native"`.
+3. Follow the [stdio example](README.md#connect-your-mcp-client). Keep existing servers and permissions intact. The host app needs user-granted Mail access. Keep the bulk cache in a private local directory.
+4. Verify `list_mailboxes` on the standard server and `mailbox_overview` on the bulk server. Use the exact account UUID and folder name. See [coverage and checkpoints](docs/bulk-reads.md#local-coverage-and-recovery).
 
-Notes for agents:
-- The PyPI package name is apple-mailbox-mcp; the repo is apple-mail-mcp.
-- First body-index build on a large mailbox runs in background; search works immediately.
-- Read-only mode: set EMAIL_MCP_READ_ONLY=1 in the server env to disable all mutating tools.
+The standard server's setup and update commands refer to an upstream installation workflow. Upgrade this fork using its GitHub Release assets.

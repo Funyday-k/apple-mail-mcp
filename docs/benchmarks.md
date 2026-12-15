@@ -1,8 +1,24 @@
-# Benchmarks
+# Apple Mail MCP benchmarks
 
-Every number this project quotes is produced by a script in `tools/`, run on a
-real mailbox, and reported with the method. Run them on your own Mac; mailbox
-sizes and Mail versions differ, and so will your numbers.
+## Bulk reads in v2.0.0
+
+A local Apple Silicon Mac read 13 common fields for 4,986 messages and both the plain text and HTML for 195 of them. The same message IDs were used across implementations. Timing includes stdio transfer and MCP SDK parsing. The client compared fields and bodies in memory. All three rounds matched on this sample.
+
+| Implementation | Calls | Fresh cache | Reused cache |
+| --- | ---: | ---: | ---: |
+| Upstream 1.8.5 | 114 | 29.80 s | — |
+| Earlier Python bulk revision | 3 | 6.28 s | 1.90 s |
+| Python + Rust | 3 | **1.51 s** | **1.18 s** |
+
+Values are medians of three runs with Python 3.14.3, MCP SDK 2.3.0 and Rust 1.100.1. The original server used 10 search pages, 100 metadata batches and four body batches. The bulk server combined the index and metadata request and read two body batches. Its projection omits unused headers. For the warm run the server restarted with the same application cache. OS caches were left intact.
+
+The timed portion excludes process startup, client comparison, model inference and additional benchmark probes. Results depend on hardware, message size and local attachment availability. The comparison covers locally available metadata and sampled bodies. Remote downloads and binary attachment contents were outside the test.
+
+[Reproduce the test](bulk-reads.md#benchmark) with [the benchmark client](../tools/benchmark_bulk.py). The earlier bulk revision was [6d0579c](https://github.com/Funyday-k/apple-mail-mcp/commit/6d0579c26029f3c84a8793603971451784801403).
+
+## Historical upstream measurements
+
+The following results come from [the upstream project](https://github.com/parasxos/apple-mail-mcp). They concern different operations and test data.
 
 ## Addressing one message in a large mailbox
 

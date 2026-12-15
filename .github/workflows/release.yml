@@ -6,6 +6,8 @@ on:
 
 jobs:
   ci:
+    # This fork publishes verified macOS assets via GitHub Releases only.
+    if: github.repository == 'parasxos/apple-mail-mcp'
     uses: ./.github/workflows/ci.yml
 
   release:

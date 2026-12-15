@@ -1,4 +1,4 @@
-# email-mcp — full operational reference
+# Apple Mail MCP · Standard server reference
 
 Local-first MCP server for Apple Mail on macOS. It reads Mail's own envelope
 database and `.emlx` files directly, maintains an optional full-body search
@@ -9,12 +9,15 @@ unavailable while reading continues to work.
 
 ## Install
 
-Each MCP server gets its own venv (same pattern as the sibling `*-mcp` repos):
+For the current fork, follow the [release installation steps](../README.md#install-on-macos). The commands below describe the standard server. The [bulk server](bulk-reads.md) runs alongside it and needs no sending identity. To upgrade this fork, install a new asset from [GitHub Releases](https://github.com/Funyday-k/apple-mail-mcp/releases).
+
+For development, install stable Rust and the Xcode Command Line Tools, then run:
 
 ```bash
-git clone https://github.com/parasxos/email-mcp && cd email-mcp
+git clone https://github.com/Funyday-k/apple-mail-mcp.git
+cd apple-mail-mcp
 python3 -m venv .venv
-.venv/bin/pip install -e ".[dev]"
+.venv/bin/python -m pip install -e ".[dev]"
 ```
 
 ## Register with Claude Code
@@ -26,7 +29,7 @@ Add to `~/.claude.json` (merge with whatever is already there) — point at the 
   "mcpServers": {
     "apple-mail": {
       "type": "stdio",
-      "command": "/path/to/email-mcp/.venv/bin/email-mcp"
+      "command": "/path/to/apple-mail-mcp/.venv/bin/apple-mailbox-mcp"
     }
   }
 }
@@ -64,7 +67,7 @@ own address by adding this flag to the server's `env` block:
 ```json
     "apple-mail": {
       "type": "stdio",
-      "command": "/path/to/email-mcp/.venv/bin/email-mcp",
+      "command": "/path/to/apple-mail-mcp/.venv/bin/apple-mailbox-mcp",
       "env": { "EMAIL_MCP_SEND_ALLOW_ALL": "0" }
     }
 ```

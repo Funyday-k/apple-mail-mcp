@@ -5,11 +5,11 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "apple-mailbox-mcp"
 dynamic = ["version"]
-description = "Fast local MCP server for Apple Mail: search, read, triage, verified send. Works with Claude, Cursor, VS Code, or any MCP client."
+description = "Fast Apple Mail MCP for macOS with Python and Rust. Batch reads, attachment summaries and incremental inbox checks."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
-keywords = ["apple-mail", "email", "mcp", "model-context-protocol"]
+keywords = ["apple-mail", "email", "mcp", "model-context-protocol", "rust", "macos"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: MacOS X",
@@ -36,10 +36,10 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/parasxos/apple-mail-mcp"
-Documentation = "https://github.com/parasxos/apple-mail-mcp#readme"
-Issues = "https://github.com/parasxos/apple-mail-mcp/issues"
-Repository = "https://github.com/parasxos/apple-mail-mcp"
+Homepage = "https://github.com/Funyday-k/apple-mail-mcp"
+Documentation = "https://github.com/Funyday-k/apple-mail-mcp#readme"
+Releases = "https://github.com/Funyday-k/apple-mail-mcp/releases"
+Repository = "https://github.com/Funyday-k/apple-mail-mcp"
 
 [project.scripts]
 apple-mailbox-mcp = "email_mcp.cli:main"

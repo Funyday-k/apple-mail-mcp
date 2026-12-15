@@ -1,6 +1,12 @@
 # Architecture
 
-email-mcp uses a ports-and-adapters architecture. The MCP SDK, Mail.app,
+## Bulk reads
+
+The [bulk server](bulk-reads.md) uses a single Python + Rust implementation. Python owns stdio, the read-only SQLite snapshot, text decoding and private cache transactions. The required PyO3 extension traverses local mail files and MIME structures, checks attachment availability and compares folder snapshots. It has no sending or mailbox mutation tools.
+
+## Standard server
+
+The standard server uses a ports-and-adapters architecture. The MCP SDK, Mail.app,
 Exchange, SMTP, launchd, the filesystem, and the audit ledger are replaceable
 edges around one provider-neutral application core.
 

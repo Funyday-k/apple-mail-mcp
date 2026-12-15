@@ -1,4 +1,5 @@
-include docs/architecture.md
+include docs/architecture.md docs/reference.md docs/benchmarks.md llms-install.md setup.cfg
 
 include rust/Cargo.toml rust/Cargo.lock docs/bulk-reads.md
 recursive-include rust/src *.rs
+include tools/benchmark_bulk.py
